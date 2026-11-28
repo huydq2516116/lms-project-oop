@@ -34,6 +34,7 @@ import lms.database.DatabaseOperations.PersonInfo;
 import lms.person.Borrower;
 import lms.person.Clerk;
 import lms.person.Librarian;
+import lms.screen.admin.AdminInfo;
 
 /**
  * Màn hình đăng nhập hệ thống LMS (Library Management System).
@@ -228,7 +229,7 @@ public final class LoginScreen extends JFrame {
 							: "";
 					PersonInfo personInfo = (isAuthenticated
 							&& ("borrower".equals(roleLower) || "clerk".equals(roleLower)
-									|| "librarian".equals(roleLower)))
+									|| "librarian".equals(roleLower) || "admin".equals(roleLower)))
 											? DatabaseOperations.getPersonInfo(username)
 											: null;
 					ClerkInfo clerkInfo = ("clerk".equals(roleLower) && personInfo != null)
@@ -282,7 +283,12 @@ public final class LoginScreen extends JFrame {
 								new LibrarianScreen(librarian);
 							}
 							case "admin" -> {
-								// Mở AdminDashboard
+								AdminInfo adminInfo = personInfo != null
+										? new AdminInfo(personInfo.id(), personInfo.userName(), personInfo.name(),
+												personInfo.address(), personInfo.phoneNo(), personInfo.role())
+										: new AdminInfo(0, username, username, "", "", "admin");
+								dispose();
+								new AdministratorScreen(adminInfo);
 							}
 							default -> {
 								showError("Vai trò không hợp lệ: " + realPasswordRole.role());
