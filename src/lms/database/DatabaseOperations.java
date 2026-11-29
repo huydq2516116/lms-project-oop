@@ -91,20 +91,36 @@ public class DatabaseOperations {
     }
 
     public static void createLoan(int book_id, int borrower_id, int issuer_id) throws SQLException {
-        String sql = "INSERT INTO loans (issued_date, book_id ,borrower_id, issuer_id, due_date) VALUES (?, ? ,?, ?, ?)";
+        // Đánh dấu sách đã mượn; chỉ thành công khi sách tồn tại và đang có sẵn
+        String sqlMark = "UPDATE books SET is_issued = true WHERE id = ? AND is_issued = false";
+        String sql = "INSERT INTO loans (issued_date, book_id ,borrower_id, issuer_id, due_date, fine_paid) VALUES (?, ? ,?, ?, ?, false)";
         LocalDate issuedDate = LocalDate.now();
         LocalDate dueDate = issuedDate.plusDays(30);
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD)) {
-            try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
-                pstmt.setDate(1, Date.valueOf(issuedDate));
-                pstmt.setInt(2, book_id);
-                pstmt.setInt(3, borrower_id);
-                pstmt.setInt(4, issuer_id);
-                pstmt.setDate(5, Date.valueOf(dueDate));
-                int rowsInserted = pstmt.executeUpdate();
-                if (rowsInserted > 0) {
-                    System.out.println("-> [CREATE] Create Loan Success!");
+            // Gộp 2 thao tác vào một transaction để is_issued và phiếu mượn luôn đồng bộ
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement mark = conn.prepareStatement(sqlMark)) {
+                    mark.setInt(1, book_id);
+                    if (mark.executeUpdate() == 0) {
+                        throw new SQLException("Sách #" + book_id + " không tồn tại hoặc đang được mượn.");
+                    }
                 }
+                try (PreparedStatement pstmt = conn.prepareStatement(sql)) {
+                    pstmt.setDate(1, Date.valueOf(issuedDate));
+                    pstmt.setInt(2, book_id);
+                    pstmt.setInt(3, borrower_id);
+                    pstmt.setInt(4, issuer_id);
+                    pstmt.setDate(5, Date.valueOf(dueDate));
+                    int rowsInserted = pstmt.executeUpdate();
+                    if (rowsInserted > 0) {
+                        System.out.println("-> [CREATE] Create Loan Success!");
+                    }
+                }
+                conn.commit();
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
             }
         }
     }
@@ -444,7 +460,7 @@ public class DatabaseOperations {
     public static ArrayList<Book> getBooksBorrowedByBorrower(int borrowerId) throws SQLException {
         String sql = "SELECT b.id, b.title, b.author, b.subject, b.is_issued " +
                 "FROM books b JOIN loans l ON b.id = l.book_id " +
-                "WHERE l.borrower_id = ? AND l.fine_paid = false";
+                "WHERE l.borrower_id = ? AND l.date_returned IS NULL";
         var books = new ArrayList<Book>();
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
                 PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -484,9 +500,38 @@ public class DatabaseOperations {
         }
     }
 
+    // Check in an item: ghi ngày trả + người nhận và trả lại trạng thái "có sẵn" cho sách (cùng một transaction)
+    public static void updateLoanReturnDate(int loanId, Date returnDate, int receiverId) throws SQLException {
+        String sqlLoan = "UPDATE loans SET date_returned = ?, receiver_id = ? WHERE id = ? AND date_returned IS NULL";
+        String sqlBook = "UPDATE books SET is_issued = false WHERE id = (SELECT book_id FROM loans WHERE id = ?)";
+
+        try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD)) {
+            conn.setAutoCommit(false);
+            try {
+                try (PreparedStatement pstmt = conn.prepareStatement(sqlLoan)) {
+                    pstmt.setDate(1, returnDate);
+                    pstmt.setInt(2, receiverId);
+                    pstmt.setInt(3, loanId);
+                    if (pstmt.executeUpdate() == 0) {
+                        throw new SQLException("Phiếu mượn #" + loanId + " không tồn tại hoặc đã được trả.");
+                    }
+                }
+                try (PreparedStatement pstmt = conn.prepareStatement(sqlBook)) {
+                    pstmt.setInt(1, loanId);
+                    pstmt.executeUpdate();
+                }
+                conn.commit();
+                System.out.println("Loan return date updated successfully.");
+            } catch (SQLException e) {
+                conn.rollback();
+                throw e;
+            }
+        }
+    }
+
     // Record that a fine has been paid
     public static void updateFineStatus(int loanId) throws SQLException {
-        String sql = "UPDATE loans SET finePaid = true WHERE id = ?";
+        String sql = "UPDATE loans SET fine_paid = true WHERE id = ?";
 
         try (Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
                 PreparedStatement pstmt = conn.prepareStatement(sql)) {

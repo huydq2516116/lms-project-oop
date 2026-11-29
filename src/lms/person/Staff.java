@@ -1,8 +1,8 @@
 package lms.person;
 
-import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
+import java.sql.Date;
 
 import lms.database.DatabaseOperations;
 
@@ -57,7 +57,7 @@ public abstract class Staff extends Person {
         Date returnDate = Date.valueOf(LocalDate.now());
 
         DatabaseOperations.updateLoanReturnDate(
-            loanId, returnDate
+            loanId, returnDate, employeeId
         );
     }
 
