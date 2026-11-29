@@ -1,8 +1,8 @@
 package lms.person;
 
+import java.sql.Date;
 import java.sql.SQLException;
 import java.time.LocalDate;
-import java.sql.Date;
 
 import lms.database.DatabaseOperations;
 
@@ -29,7 +29,7 @@ public abstract class Staff extends Person {
             String address, String phoneNo) throws SQLException {
 
         DatabaseOperations.createPerson(
-            username, password, name, address, phoneNo, "BORROWER"
+            username, password, name, address, phoneNo, "borrower"
         );
     }
 
