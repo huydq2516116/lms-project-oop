@@ -35,8 +35,8 @@ public class Clerk extends Staff {
             );
         }
 
-        DatabaseOperations.updateLoanDueDate(
-            loanId, newDueDate
+        DatabaseOperations.updateLoanReturnDate(
+            loanId, Date.valueOf(newDueDate)
         );
     }
 
