@@ -330,7 +330,7 @@ public class DatabaseOperations {
 
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
-                        hold_requests.add(new HoldRequest(rs.getInt(1), rs.getDate(2), rs.getInt(3), rs.getInt(4)));
+                        hold_requests.add(new HoldRequest(rs.getInt(4), rs.getDate(2), rs.getInt(3), rs.getInt(1)));
                     }
                 }
             }
@@ -349,7 +349,7 @@ public class DatabaseOperations {
 
                 try (ResultSet rs = pstmt.executeQuery()) {
                     while (rs.next()) {
-                        hold_requests.add(new HoldRequest(rs.getInt(1), rs.getDate(2), rs.getInt(3), rs.getInt(4)));
+                        hold_requests.add(new HoldRequest(rs.getInt(4), rs.getDate(2), rs.getInt(3), rs.getInt(1)));
                     }
                 }
             }
@@ -364,7 +364,7 @@ public class DatabaseOperations {
                 PreparedStatement pstmt = conn.prepareStatement(sql);
                 ResultSet rs = pstmt.executeQuery()) {
             while (rs.next()) {
-                holdRequests.add(new HoldRequest(rs.getInt(1), rs.getDate(2), rs.getInt(3), rs.getInt(4)));
+                holdRequests.add(new HoldRequest(rs.getInt(4), rs.getDate(2), rs.getInt(3), rs.getInt(1)));
             }
         }
         return holdRequests;
