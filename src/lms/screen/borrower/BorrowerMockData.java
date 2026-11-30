@@ -25,10 +25,10 @@ public class BorrowerMockData {
 	}
 
 	/**
-	 * Lọc danh sách sách mẫu theo tiêu chí tìm kiếm
+	 * Trả về toàn bộ sách mẫu trong thư viện
 	 */
-	public List<Book> filterMockBooks(String mode, String keyword) {
-		return SampleData.filterBooks(SampleData.books(), mode, keyword);
+	public List<Book> getAllMockBooks() {
+		return SampleData.books();
 	}
 
 	/**

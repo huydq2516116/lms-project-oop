@@ -35,6 +35,7 @@ import lms.person.Borrower;
 import lms.person.Clerk;
 import lms.person.Librarian;
 import lms.screen.admin.AdminInfo;
+import lms.screen.util.AppImages;
 import lms.screen.util.Async;
 import lms.screen.util.UITheme;
 
@@ -63,6 +64,7 @@ public final class LoginScreen extends JFrame {
 		setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 		setSize(420, 360);
 		setMinimumSize(new Dimension(380, 320));
+		AppImages.applyWindowIcon(this);
 		setLocationRelativeTo(null); // Canh giữa màn hình máy tính
 
 		// 3. Khởi tạo các vùng giao diện

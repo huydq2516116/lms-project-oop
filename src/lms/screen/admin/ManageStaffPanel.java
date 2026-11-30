@@ -24,6 +24,7 @@ import lms.screen.admin.AdminMockData.StaffItem;
 import lms.screen.util.Async;
 import lms.screen.util.ServiceCall;
 import lms.screen.util.TablePanel;
+import lms.screen.util.TextSearch;
 import lms.screen.util.UITheme;
 import lms.screen.util.ViewListener;
 
@@ -317,14 +318,12 @@ public final class ManageStaffPanel extends TablePanel<StaffItem> {
 	}
 
 	private List<StaffItem> filterOnlineCache(String roleFilter, String keyword) {
-		String kw = keyword != null ? keyword.toLowerCase() : "";
 		List<StaffItem> filtered = new ArrayList<>();
 		for (StaffItem item : onlineStaffCache) {
 			if (!"all".equals(roleFilter) && !item.role().equalsIgnoreCase(roleFilter)) {
 				continue;
 			}
-			if (!kw.isEmpty() && !item.userName().toLowerCase().contains(kw)
-					&& !item.name().toLowerCase().contains(kw)) {
+			if (!TextSearch.matchesAny(keyword, item.userName(), item.name())) {
 				continue;
 			}
 			filtered.add(item);

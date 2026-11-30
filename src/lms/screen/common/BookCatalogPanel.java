@@ -3,6 +3,7 @@ package lms.screen.common;
 import java.awt.Dimension;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.stream.Stream;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -13,11 +14,12 @@ import javax.swing.JTextField;
 
 import lms.object.Book;
 import lms.person.Person;
-import lms.screen.util.Async;
+import lms.screen.util.AutoSuggest;
 import lms.screen.util.StatRow;
 import lms.screen.util.StatRow.Stat;
 import lms.screen.util.StatusListener;
 import lms.screen.util.TablePanel;
+import lms.screen.util.TextSearch;
 import lms.screen.util.UITheme;
 
 /**
@@ -25,28 +27,30 @@ import lms.screen.util.UITheme;
  * <p>
  * Các vai trò mở rộng bằng kế thừa: thêm nút nghiệp vụ qua {@link #addAction} / {@link #setActions}
  * (đặt giữ, thêm/sửa/xóa sách) và thêm khối thống kê qua {@link #setTopExtras}.
- * Nguồn dữ liệu được tiêm vào dưới dạng {@link BookSearch} nên panel không biết đang chạy thật hay demo.
+ * Nguồn dữ liệu được tiêm vào dưới dạng {@link BookSource} nên panel không biết đang chạy thật hay demo.
+ * <p>
+ * Tìm kiếm không phân biệt hoa/thường và dấu tiếng Việt, và có gợi ý khi gõ: panel lấy danh sách sách mới
+ * nhất từ nguồn rồi lọc ngay trong bộ nhớ.
  */
 public class BookCatalogPanel extends TablePanel<Book> {
 	private static final long serialVersionUID = 1L;
 
-	/** Cách tìm sách theo chế độ ALL / TITLE / AUTHOR / SUBJECT. */
+	/** Nơi cung cấp toàn bộ sách trong kho (từ database hoặc dữ liệu demo). */
 	@FunctionalInterface
-	public interface BookSearch {
-		List<Book> find(String mode, String keyword) throws SQLException;
+	public interface BookSource {
+		List<Book> all() throws SQLException;
 	}
 
-	/** Nguồn tìm sách thật: dùng các hàm tra cứu mà mọi {@link Person} đều có. */
-	public static BookSearch searchOf(Person person) {
-		return (mode, keyword) -> switch (mode) {
-			case "TITLE" -> person.searchByTitle(keyword);
-			case "AUTHOR" -> person.searchByAuthor(keyword);
-			case "SUBJECT" -> person.searchBySubject(keyword);
-			default -> person.getAllBooks();
-		};
+	/** Nguồn sách thật: dùng hàm lấy toàn bộ sách mà mọi {@link Person} đều có. */
+	public static BookSource sourceOf(Person person) {
+		return person::getAllBooks;
 	}
 
-	private final transient BookSearch source;
+	private static final int MAX_SUGGESTIONS = 8;
+
+	private final transient BookSource source;
+	/** Danh sách sách ở lần tải gần nhất, dùng để gợi ý và tính thống kê. */
+	private transient volatile List<Book> bookCache = List.of();
 	private final boolean managementMode;
 
 	private final JTextField txtSearchBook;
@@ -62,7 +66,7 @@ public class BookCatalogPanel extends TablePanel<Book> {
 	 * @param managementMode true: kiểu quản lý (có thẻ thống kê kho sách và bộ lọc trạng thái);
 	 *                       false: kiểu tra cứu đơn giản
 	 */
-	public BookCatalogPanel(BookSearch source, StatusListener listener, boolean managementMode) {
+	public BookCatalogPanel(BookSource source, StatusListener listener, boolean managementMode) {
 		super(new String[] { "Mã sách", "Tên sách", "Tác giả", "Chủ đề", "Trạng thái" }, listener);
 		this.source = source;
 		this.managementMode = managementMode;
@@ -72,6 +76,7 @@ public class BookCatalogPanel extends TablePanel<Book> {
 				? "Nhập tên sách, tác giả hoặc chủ đề..."
 				: "Nhập tên sách, tác giả hoặc chủ đề cần tìm...");
 		txtSearchBook.addActionListener(e -> searchBooksAction());
+		AutoSuggest.install(txtSearchBook, this::suggestBooks, this::searchBooksAction);
 
 		cboSearchType = managementMode
 				? UITheme.createCombo(new String[] { "Tất cả", "Tên sách", "Tác giả", "Chủ đề" }, 120, 36)
@@ -161,19 +166,41 @@ public class BookCatalogPanel extends TablePanel<Book> {
 		loadBooksAsync("ALL", "");
 	}
 
+	/**
+	 * Tải sách mới nhất rồi lọc theo {@code mode} (ALL / TITLE / AUTHOR / SUBJECT) và {@code keyword}.
+	 * Chế độ ALL với từ khóa sẽ tìm trên cả tên sách, tác giả và chủ đề.
+	 */
 	public void loadBooksAsync(String mode, String keyword) {
-		loadItems("đầu sách", () -> source.find(mode, keyword), loaded -> {
-			if (!managementMode) {
-				return;
-			}
-			// Thẻ thống kê luôn tính trên toàn kho, kể cả khi đang tìm kiếm
-			if ("ALL".equals(mode)) {
-				updateBookStats(loaded);
-			} else {
-				Async.call(() -> source.find("ALL", ""), this::updateBookStats, ex -> {
-				});
+		loadItems("đầu sách", () -> {
+			List<Book> all = source.all();
+			bookCache = all;
+			return all.stream().filter(b -> matches(b, mode, keyword)).toList();
+		}, loaded -> {
+			if (managementMode) {
+				// Thẻ thống kê luôn tính trên toàn kho, kể cả khi đang tìm kiếm
+				updateBookStats(bookCache);
 			}
 		});
+	}
+
+	private static boolean matches(Book b, String mode, String keyword) {
+		return switch (mode) {
+			case "TITLE" -> TextSearch.matches(b.getTitle(), keyword);
+			case "AUTHOR" -> TextSearch.matches(b.getAuthor(), keyword);
+			case "SUBJECT" -> TextSearch.matches(b.getSubject(), keyword);
+			default -> TextSearch.matchesAny(keyword, b.getTitle(), b.getAuthor(), b.getSubject());
+		};
+	}
+
+	/** Gợi ý theo tiêu chí đang chọn (Tất cả / Tên sách / Tác giả / Chủ đề) từ danh sách đã tải. */
+	private List<String> suggestBooks(String keyword) {
+		Stream<String> candidates = switch (cboSearchType.getSelectedIndex()) {
+			case 1 -> bookCache.stream().map(Book::getTitle);
+			case 2 -> bookCache.stream().map(Book::getAuthor);
+			case 3 -> bookCache.stream().map(Book::getSubject);
+			default -> bookCache.stream().flatMap(b -> Stream.of(b.getTitle(), b.getAuthor(), b.getSubject()));
+		};
+		return TextSearch.suggest(candidates, keyword, MAX_SUGGESTIONS);
 	}
 
 	private void updateBookStats(List<Book> allBooks) {
@@ -192,20 +219,17 @@ public class BookCatalogPanel extends TablePanel<Book> {
 		String keyword = txtSearchBook.getText().trim();
 		int typeIdx = cboSearchType.getSelectedIndex();
 
-		if (typeIdx == 0 && keyword.isEmpty()) {
-			loadBooksAsync("ALL", "");
-			return;
-		}
-		if (keyword.isEmpty()) {
+		if (typeIdx != 0 && keyword.isEmpty()) {
 			UITheme.showWarning(this, "Vui lòng nhập từ khóa tìm kiếm!");
 			txtSearchBook.requestFocusInWindow();
 			return;
 		}
 
 		String mode = switch (typeIdx) {
+			case 1 -> "TITLE";
 			case 2 -> "AUTHOR";
 			case 3 -> "SUBJECT";
-			default -> "TITLE";
+			default -> "ALL";
 		};
 		loadBooksAsync(mode, keyword);
 	}

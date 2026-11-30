@@ -57,10 +57,6 @@ public class StaffMockData {
 		return new ArrayList<>(mockBooks);
 	}
 
-	public synchronized List<Book> filterMockBooks(String mode, String keyword) {
-		return SampleData.filterBooks(mockBooks, mode, keyword);
-	}
-
 	// =========================================================================
 	// PHIẾU MƯỢN
 	// =========================================================================
@@ -142,8 +138,8 @@ public class StaffMockData {
 		}
 	}
 
-	public synchronized List<Object[]> searchMockBorrowers(String keyword) {
-		return SampleData.filterBorrowers(mockBorrowers, keyword);
+	public synchronized List<Object[]> getAllMockBorrowers() {
+		return new ArrayList<>(mockBorrowers);
 	}
 
 	public synchronized void addMockBorrower(String name, String username, String address, String phone) {

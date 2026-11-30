@@ -5,7 +5,6 @@ import java.awt.Dimension;
 import java.awt.GridLayout;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.Date;
 import java.util.List;
 
 import javax.swing.JButton;
@@ -18,6 +17,7 @@ import lms.object.Book;
 import lms.object.HoldRequest;
 import lms.object.Loan;
 import lms.screen.util.Async;
+import lms.screen.util.LoanView;
 import lms.screen.util.TablePanel;
 import lms.screen.util.UITheme;
 import lms.screen.util.ViewListener;
@@ -50,7 +50,7 @@ public final class AdminDashboardPanel extends TablePanel<Loan> {
 
 	public AdminDashboardPanel(boolean demoMode, AdminMockData mockData, ViewListener listener) {
 		super(new String[] { "Mã phiếu", "Mã sách", "Mã ĐG", "Ngày mượn", "Hạn trả", "Ngày trả", "Trạng thái",
-				"Tiền phạt" }, listener);
+				"Tiền phạt", "Thanh toán phạt" }, listener);
 		this.demoMode = demoMode;
 		this.mockData = mockData;
 
@@ -76,8 +76,9 @@ public final class AdminDashboardPanel extends TablePanel<Loan> {
 		}
 		table.getColumnModel().getColumn(6).setPreferredWidth(115);
 		table.getColumnModel().getColumn(6).setCellRenderer(new UITheme.StatusBadgeRenderer());
-		table.getColumnModel().getColumn(7).setPreferredWidth(130);
-		table.getColumnModel().getColumn(7).setCellRenderer(new UITheme.StatusBadgeRenderer());
+		table.getColumnModel().getColumn(7).setPreferredWidth(100);
+		table.getColumnModel().getColumn(8).setPreferredWidth(130);
+		table.getColumnModel().getColumn(8).setCellRenderer(new UITheme.StatusBadgeRenderer());
 
 		JLabel lblSectionTitle = new JLabel("Hoạt động mượn & trả gần đây");
 		lblSectionTitle.setFont(UITheme.FONT_NAV_ACTIVE);
@@ -135,18 +136,10 @@ public final class AdminDashboardPanel extends TablePanel<Loan> {
 			List<HoldRequest> holds) {
 		int issuedBooks = (int) books.stream().filter(Book::isIssued).count();
 
-		int activeLoans = 0;
-		int overdueLoans = 0;
-		Date now = new Date();
-		for (Loan l : loans) {
-			if (l.getDateReturned() == null) {
-				activeLoans++;
-				if (l.getDueDate() != null && l.getDueDate().before(now)) {
-					overdueLoans++;
-				}
-			}
-		}
-		int unpaidFines = (int) loans.stream().filter(l -> !l.isFinePaid()).count();
+		int activeLoans = (int) loans.stream().filter(l -> !l.isReturned()).count();
+		int overdueLoans = (int) loans.stream().filter(l -> !l.isReturned() && l.isOverdue()).count();
+		// Chỉ đếm phiếu thật sự còn tiền phạt chưa thanh toán (không đếm phiếu không bị phạt)
+		int unpaidFines = (int) loans.stream().filter(Loan::isFineDue).count();
 
 		List<Loan> recent = new ArrayList<>(loans);
 		recent.sort(Comparator.comparingInt(Loan::getLoanId).reversed());
@@ -164,16 +157,16 @@ public final class AdminDashboardPanel extends TablePanel<Loan> {
 
 	@Override
 	protected Object[] toRow(Loan l) {
-		boolean returned = l.getDateReturned() != null;
 		return new Object[] {
 				l.getLoanId(),
 				l.getBookId(),
 				l.getBorrowerId(),
 				UITheme.formatDate(l.getIssuedDate()),
 				UITheme.formatDate(l.getDueDate()),
-				returned ? UITheme.formatDate(l.getDateReturned()) : "Chưa trả",
-				returned ? "Đã trả" : "Đang mượn",
-				l.isFinePaid() ? "Đã thanh toán" : "Chưa thanh toán"
+				LoanView.returnedDate(l),
+				LoanView.status(l),
+				LoanView.fineAmount(l),
+				LoanView.fineStatus(l)
 		};
 	}
 }

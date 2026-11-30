@@ -1,7 +1,6 @@
 package lms.screen.admin;
 
 import java.awt.Dimension;
-import java.util.Date;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
@@ -10,6 +9,7 @@ import javax.swing.JTextField;
 
 import lms.database.DatabaseOperations;
 import lms.object.Loan;
+import lms.screen.util.LoanView;
 import lms.screen.util.TablePanel;
 import lms.screen.util.UITheme;
 import lms.screen.util.ViewListener;
@@ -30,7 +30,7 @@ public final class AdminLoanHistoryPanel extends TablePanel<Loan> {
 
 	public AdminLoanHistoryPanel(boolean demoMode, AdminMockData mockData, ViewListener listener) {
 		super(new String[] { "Mã phiếu", "Mã sách", "Mã ĐG", "NV cấp", "Ngày mượn", "Hạn trả", "Ngày trả",
-				"Trạng thái", "Tiền phạt" }, listener);
+				"Trạng thái", "Tiền phạt", "Thanh toán phạt" }, listener);
 		this.demoMode = demoMode;
 		this.mockData = mockData;
 
@@ -39,8 +39,9 @@ public final class AdminLoanHistoryPanel extends TablePanel<Loan> {
 		}
 		table.getColumnModel().getColumn(7).setPreferredWidth(115);
 		table.getColumnModel().getColumn(7).setCellRenderer(new UITheme.StatusBadgeRenderer());
-		table.getColumnModel().getColumn(8).setPreferredWidth(130);
-		table.getColumnModel().getColumn(8).setCellRenderer(new UITheme.StatusBadgeRenderer());
+		table.getColumnModel().getColumn(8).setPreferredWidth(100);
+		table.getColumnModel().getColumn(9).setPreferredWidth(130);
+		table.getColumnModel().getColumn(9).setCellRenderer(new UITheme.StatusBadgeRenderer());
 
 		txtSearchLoan.addActionListener(e -> refreshTable());
 		cboLoanFilter.addActionListener(e -> refreshTable());
@@ -81,20 +82,20 @@ public final class AdminLoanHistoryPanel extends TablePanel<Loan> {
 						+ "Ngày mượn: %s%nHạn trả: %s%nNgày trả: %s%nTrạng thái phạt: %s",
 				l.getLoanId(), l.getBookId(), l.getBorrowerId(), l.getIssuerId(), receiver,
 				UITheme.formatDate(l.getIssuedDate()), UITheme.formatDate(l.getDueDate()),
-				l.getDateReturned() != null ? UITheme.formatDate(l.getDateReturned()) : "Chưa trả",
-				l.isFinePaid() ? "Đã thanh toán" : "Chưa thanh toán");
+				LoanView.returnedDate(l),
+				LoanView.fineStatus(l) + (l.calculateFine() > 0
+						? " (" + LoanView.fineAmount(l) + ", trễ " + l.getOverdueDays() + " ngày)"
+						: ""));
 		JOptionPane.showMessageDialog(this, detail, "Chi tiết phiếu mượn", JOptionPane.INFORMATION_MESSAGE);
 	}
 
 	@Override
 	protected boolean accepts(Loan l) {
-		boolean returned = l.getDateReturned() != null;
-		boolean overdue = !returned && l.getDueDate() != null && l.getDueDate().before(new Date());
 		boolean passesFilter = switch (cboLoanFilter.getSelectedIndex()) {
-			case 1 -> !returned;
-			case 2 -> returned;
-			case 3 -> overdue;
-			case 4 -> !l.isFinePaid();
+			case 1 -> !l.isReturned();
+			case 2 -> l.isReturned();
+			case 3 -> !l.isReturned() && l.isOverdue();
+			case 4 -> l.isFineDue();
 			default -> true;
 		};
 		if (!passesFilter) {
@@ -110,7 +111,6 @@ public final class AdminLoanHistoryPanel extends TablePanel<Loan> {
 
 	@Override
 	protected Object[] toRow(Loan l) {
-		boolean returned = l.getDateReturned() != null;
 		return new Object[] {
 				l.getLoanId(),
 				l.getBookId(),
@@ -118,9 +118,10 @@ public final class AdminLoanHistoryPanel extends TablePanel<Loan> {
 				l.getIssuerId(),
 				UITheme.formatDate(l.getIssuedDate()),
 				UITheme.formatDate(l.getDueDate()),
-				returned ? UITheme.formatDate(l.getDateReturned()) : "Chưa trả",
-				returned ? "Đã trả" : "Đang mượn",
-				l.isFinePaid() ? "Đã thanh toán" : "Chưa thanh toán"
+				LoanView.returnedDate(l),
+				LoanView.status(l),
+				LoanView.fineAmount(l),
+				LoanView.fineStatus(l)
 		};
 	}
 }

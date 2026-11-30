@@ -51,7 +51,7 @@ public final class ClerkScreen extends RoleFrame implements StaffViewListener {
 		pnlBorrowers = new StaffBorrowersPanel(this.clerk, demoMode, mockData, this);
 		pnlHolds = new StaffHoldsPanel(this.clerk, demoMode, mockData, this);
 		pnlCatalog = new BookCatalogPanel(
-				demoMode ? mockData::filterMockBooks : BookCatalogPanel.searchOf(this.clerk), this, false);
+				demoMode ? mockData::getAllMockBooks : BookCatalogPanel.sourceOf(this.clerk), this, false);
 		JPanel pnlProfile = ProfileFormPanel.forPerson(this.clerk, "Mã nhân viên:", "Số quầy (Desk No):",
 				String.valueOf(this.clerk.getDeskNo()), demoMode, this, this::onProfileUpdated);
 

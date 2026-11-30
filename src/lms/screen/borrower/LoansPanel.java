@@ -10,6 +10,7 @@ import javax.swing.JPanel;
 
 import lms.object.Loan;
 import lms.person.Borrower;
+import lms.screen.util.LoanView;
 import lms.screen.util.TablePanel;
 import lms.screen.util.UITheme;
 
@@ -28,7 +29,8 @@ public final class LoansPanel extends TablePanel<Loan> {
 
 	public LoansPanel(Borrower borrower, boolean demoMode, BorrowerMockData mockData,
 			BorrowerViewListener listener) {
-		super(new String[] { "Mã phiếu", "Mã sách", "Ngày mượn", "Ngày trả", "Trạng thái", "Tiền phạt" }, listener);
+		super(new String[] { "Mã phiếu", "Mã sách", "Ngày mượn", "Hạn trả", "Ngày trả", "Trạng thái", "Tiền phạt",
+				"Thanh toán phạt" }, listener);
 		this.borrower = borrower;
 		this.demoMode = demoMode;
 		this.mockData = mockData;
@@ -36,8 +38,9 @@ public final class LoansPanel extends TablePanel<Loan> {
 
 		table.getColumnModel().getColumn(0).setMaxWidth(95);
 		table.getColumnModel().getColumn(1).setMaxWidth(95);
-		table.getColumnModel().getColumn(4).setCellRenderer(new UITheme.StatusBadgeRenderer());
 		table.getColumnModel().getColumn(5).setCellRenderer(new UITheme.StatusBadgeRenderer());
+		table.getColumnModel().getColumn(7).setPreferredWidth(130);
+		table.getColumnModel().getColumn(7).setCellRenderer(new UITheme.StatusBadgeRenderer());
 
 		cboLoanFilter = UITheme.createCombo(new String[] { "Tất cả", "Đang mượn", "Đã trả" }, 130, 34);
 		cboLoanFilter.addActionListener(e -> refreshTable());
@@ -72,14 +75,15 @@ public final class LoansPanel extends TablePanel<Loan> {
 
 	@Override
 	protected Object[] toRow(Loan l) {
-		boolean returned = l.getDateReturned() != null;
 		return new Object[] {
 				l.getLoanId(),
 				l.getBookId(),
 				UITheme.formatDate(l.getIssuedDate()),
-				returned ? UITheme.formatDate(l.getDateReturned()) : "Chưa trả",
-				returned ? "Đã trả" : "Đang mượn",
-				l.isFinePaid() ? "Đã thanh toán" : "Chưa thanh toán"
+				UITheme.formatDate(l.getDueDate()),
+				LoanView.returnedDate(l),
+				LoanView.status(l),
+				LoanView.fineAmount(l),
+				LoanView.fineStatus(l)
 		};
 	}
 }

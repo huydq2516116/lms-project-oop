@@ -13,16 +13,11 @@ public final class AdminBooksPanel extends BookCatalogPanel {
 	private static final long serialVersionUID = 1L;
 
 	public AdminBooksPanel(boolean demoMode, AdminMockData mockData, ViewListener listener) {
-		super(demoMode ? mockData::filterMockBooks : databaseSource(), listener, true);
+		super(demoMode ? mockData::getAllMockBooks : databaseSource(), listener, true);
 	}
 
 	/** Administrator không có đối tượng Person nên truy vấn trực tiếp qua DatabaseOperations (theo README). */
-	private static BookSearch databaseSource() {
-		return (mode, keyword) -> switch (mode) {
-			case "TITLE" -> DatabaseOperations.getBooksByTitle(keyword);
-			case "AUTHOR" -> DatabaseOperations.getBooksByAuthor(keyword);
-			case "SUBJECT" -> DatabaseOperations.getBooksBySubject(keyword);
-			default -> DatabaseOperations.getAllBooks();
-		};
+	private static BookSource databaseSource() {
+		return DatabaseOperations::getAllBooks;
 	}
 }

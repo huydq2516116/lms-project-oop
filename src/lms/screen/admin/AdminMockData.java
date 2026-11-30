@@ -8,6 +8,7 @@ import lms.object.Book;
 import lms.object.HoldRequest;
 import lms.object.Loan;
 import lms.screen.util.SampleData;
+import lms.screen.util.TextSearch;
 
 /**
  * Cung cấp dữ liệu giả lập (Mock Data) phục vụ chế độ demoMode khi chạy thử AdministratorScreen độc lập.
@@ -108,13 +109,9 @@ public class AdminMockData {
 					&& !item.role().equalsIgnoreCase(roleLower)) {
 				continue;
 			}
-			if (!kw.isEmpty()) {
-				boolean match = item.userName().toLowerCase().contains(kw)
-						|| item.name().toLowerCase().contains(kw)
-						|| String.valueOf(item.id()).equals(kw);
-				if (!match) {
-					continue;
-				}
+			if (!kw.isEmpty() && !(TextSearch.matchesAny(kw, item.userName(), item.name())
+					|| String.valueOf(item.id()).equals(kw))) {
+				continue;
 			}
 			result.add(item);
 		}
@@ -146,10 +143,6 @@ public class AdminMockData {
 
 	public synchronized List<Book> getAllMockBooks() {
 		return new ArrayList<>(mockBooks);
-	}
-
-	public synchronized List<Book> filterMockBooks(String mode, String keyword) {
-		return SampleData.filterBooks(mockBooks, mode, keyword);
 	}
 
 	public synchronized List<Loan> getAllMockLoans() {

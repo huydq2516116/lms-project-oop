@@ -10,6 +10,7 @@ import javax.swing.JTextField;
 
 import lms.object.Loan;
 import lms.person.Staff;
+import lms.screen.util.LoanView;
 import lms.screen.util.ServiceCall;
 import lms.screen.util.TablePanel;
 import lms.screen.util.UITheme;
@@ -272,19 +273,16 @@ public class StaffCirculationPanel extends TablePanel<Loan> {
 
 	@Override
 	protected Object[] toRow(Loan l) {
-		boolean returned = l.isReturned();
-		double fine = l.calculateFine();
 		return new Object[] {
 				l.getLoanId(),
 				l.getBookId(),
 				l.getBorrowerId(),
 				UITheme.formatDate(l.getIssuedDate()),
 				UITheme.formatDate(l.getDueDate()),
-				returned ? UITheme.formatDate(l.getDateReturned()) : "Chưa trả",
-				// Trạng thái: đã trả / quá hạn (chưa trả mà trễ hạn) / đang mượn
-				returned ? "Đã trả" : (l.isOverdue() ? "Quá hạn" : "Đang mượn"),
-				fine > 0 ? UITheme.formatMoney(fine) : "-",
-				fine <= 0 ? "Không phạt" : (l.isFinePaid() ? "Đã thanh toán" : "Chưa thanh toán")
+				LoanView.returnedDate(l),
+				LoanView.status(l),
+				LoanView.fineAmount(l),
+				LoanView.fineStatus(l)
 		};
 	}
 }

@@ -32,7 +32,7 @@ public final class ManageBooksPanel extends BookCatalogPanel {
 
 	public ManageBooksPanel(Librarian librarian, boolean demoMode, LibrarianMockData mockData,
 			StaffViewListener listener) {
-		super(demoMode ? mockData::filterMockBooks : searchOf(librarian), listener, true);
+		super(demoMode ? mockData::getAllMockBooks : sourceOf(librarian), listener, true);
 		this.librarian = librarian;
 		this.demoMode = demoMode;
 		this.mockData = mockData;

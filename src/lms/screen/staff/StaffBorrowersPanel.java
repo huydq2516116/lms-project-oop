@@ -1,20 +1,25 @@
 package lms.screen.staff;
 
 import java.awt.Dimension;
+import java.util.List;
+import java.util.stream.Stream;
 
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JTextField;
 
 import lms.person.Staff;
+import lms.screen.util.AutoSuggest;
 import lms.screen.util.ServiceCall;
 import lms.screen.util.TablePanel;
+import lms.screen.util.TextSearch;
 import lms.screen.util.UITheme;
 
 /**
  * Panel quản lý độc giả: tìm kiếm, thêm mới và cập nhật thông tin liên hệ.
  * Dùng chung cho Clerk và Librarian vì nghiệp vụ nằm ở lớp cha {@link Staff}.
  * Mỗi dòng của bảng là một mảng {ID, họ tên, username, địa chỉ, số điện thoại}.
+ * Tìm kiếm không phân biệt hoa/thường và dấu tiếng Việt, có gợi ý tên / username khi gõ.
  */
 public final class StaffBorrowersPanel extends TablePanel<Object[]> {
 	private static final long serialVersionUID = 1L;
@@ -22,6 +27,9 @@ public final class StaffBorrowersPanel extends TablePanel<Object[]> {
 	private final transient Staff staff;
 	private final boolean demoMode;
 	private final transient StaffMockData mockData;
+
+	/** Danh sách độc giả ở lần tải gần nhất, dùng để gợi ý. */
+	private transient volatile List<Object[]> borrowerCache = List.of();
 
 	private final JTextField txtSearchBorrower =
 			UITheme.createStyledTextField("", "Tìm kiếm theo tên, username hoặc ID...");
@@ -39,6 +47,7 @@ public final class StaffBorrowersPanel extends TablePanel<Object[]> {
 		table.getColumnModel().getColumn(2).setPreferredWidth(130);
 
 		txtSearchBorrower.addActionListener(e -> loadBorrowersAsync());
+		AutoSuggest.install(txtSearchBorrower, this::suggestBorrowers, this::loadBorrowersAsync);
 
 		JButton btnSearch = UITheme.createPrimaryButton("Tìm kiếm");
 		btnSearch.setPreferredSize(new Dimension(105, 36));
@@ -66,8 +75,22 @@ public final class StaffBorrowersPanel extends TablePanel<Object[]> {
 
 	public void loadBorrowersAsync() {
 		String keyword = txtSearchBorrower.getText().trim();
-		loadItems("độc giả",
-				() -> demoMode ? mockData.searchMockBorrowers(keyword) : staff.searchBorrowers(keyword), null);
+		loadItems("độc giả", () -> {
+			List<Object[]> all = demoMode ? mockData.getAllMockBorrowers() : staff.searchBorrowers("");
+			borrowerCache = all;
+			return all.stream().filter(row -> matches(row, keyword)).toList();
+		}, null);
+	}
+
+	/** Khớp theo họ tên hoặc username (không phân biệt hoa/thường, dấu), hoặc đúng mã ID. */
+	private static boolean matches(Object[] row, String keyword) {
+		return TextSearch.matchesAny(keyword, textOf(row[1]), textOf(row[2]))
+				|| textOf(row[0]).equals(keyword.trim());
+	}
+
+	private List<String> suggestBorrowers(String keyword) {
+		return TextSearch.suggest(
+				borrowerCache.stream().flatMap(row -> Stream.of(textOf(row[1]), textOf(row[2]))), keyword, 8);
 	}
 
 	// =========================================================================

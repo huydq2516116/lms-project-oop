@@ -29,11 +29,11 @@ public final class CatalogPanel extends BookCatalogPanel {
 			new Stat("Sách đang mượn", UITheme.PRIMARY_COLOR),
 			new Stat("Tổng lượt mượn", UITheme.SUCCESS_COLOR),
 			new Stat("Đang đặt giữ", UITheme.WARNING_COLOR));
-	private final JButton btnPlaceHold = UITheme.createPrimaryButton("Đặt giữ sách (Place Hold)");
+	private final JButton btnPlaceHold = UITheme.createPrimaryButton("Đặt giữ sách");
 
 	public CatalogPanel(Borrower borrower, boolean demoMode, BorrowerMockData mockData,
 			BorrowerViewListener listener) {
-		super(demoMode ? mockData::filterMockBooks : searchOf(borrower), listener, false);
+		super(demoMode ? mockData::getAllMockBooks : sourceOf(borrower), listener, false);
 		this.borrower = borrower;
 		this.demoMode = demoMode;
 		this.mockData = mockData;
@@ -41,7 +41,7 @@ public final class CatalogPanel extends BookCatalogPanel {
 
 		setTopExtras(personalStats);
 
-		btnPlaceHold.setPreferredSize(new Dimension(190, 36));
+		btnPlaceHold.setPreferredSize(new Dimension(140, 36));
 		btnPlaceHold.addActionListener(e -> placeHoldAction());
 		addAction(btnPlaceHold);
 	}

@@ -26,6 +26,7 @@ import javax.swing.border.EmptyBorder;
 import com.formdev.flatlaf.FlatClientProperties;
 import com.formdev.flatlaf.FlatLightLaf;
 
+import lms.screen.util.AppImages;
 import lms.screen.util.StatusListener;
 import lms.screen.util.UITheme;
 
@@ -63,6 +64,7 @@ abstract class RoleFrame extends JFrame implements StatusListener {
 	protected RoleFrame(boolean demoMode) {
 		FlatLightLaf.setup();
 		this.demoMode = demoMode;
+		AppImages.applyWindowIcon(this);
 	}
 
 	// =========================================================================
