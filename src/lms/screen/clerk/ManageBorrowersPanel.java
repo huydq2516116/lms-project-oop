@@ -22,7 +22,6 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import lms.database.DatabaseOperations;
 import lms.person.Clerk;
 import lms.screen.util.UITheme;
 
@@ -152,7 +151,7 @@ public final class ManageBorrowersPanel extends JPanel {
 						result = filtered;
 					}
 				} else {
-					result = DatabaseOperations.searchBorrowers(txtSearchBorrower.getText().trim());
+					result = clerk.searchBorrowers(txtSearchBorrower.getText().trim());
 				}
 				final List<Object[]> data = result;
 				SwingUtilities.invokeLater(() -> {
@@ -314,7 +313,7 @@ public final class ManageBorrowersPanel extends JPanel {
 		new Thread(() -> {
 			try {
 				if (!demoMode) {
-					DatabaseOperations.updatePerson(borrowerId, newUsername, newAddress, newPhone);
+					clerk.updateBorrowerContact(borrowerId, newUsername, newAddress, newPhone);
 				}
 				SwingUtilities.invokeLater(() -> {
 					btnUpdateBorrower.setEnabled(true);

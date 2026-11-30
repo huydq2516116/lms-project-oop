@@ -24,7 +24,6 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import lms.database.DatabaseOperations;
 import lms.object.Loan;
 import lms.person.Clerk;
 import lms.screen.util.UITheme;
@@ -56,6 +55,7 @@ public final class CirculationPanel extends JPanel {
 
 	// Nút chức năng
 	private JButton btnIssueLoan;
+	private JButton btnRenewLoan;
 	private JButton btnReturnBook;
 	private JButton btnPayFine;
 
@@ -125,16 +125,18 @@ public final class CirculationPanel extends JPanel {
 		add(pnlTop, BorderLayout.NORTH);
 
 		// --- Bảng dữ liệu phiếu mượn ---
-		String[] columns = { "Mã phiếu", "Mã sách", "Mã ĐG", "Ngày mượn", "Ngày trả", "Trạng thái", "Tiền phạt" };
+		String[] columns = { "Mã phiếu", "Mã sách", "Mã ĐG", "Ngày mượn", "Hạn trả", "Ngày trả", "Trạng thái",
+				"Tiền phạt", "Thanh toán phạt" };
 		modelLoans = UITheme.createReadOnlyTableModel(columns);
 		tblLoans = UITheme.createStyledTable(modelLoans);
 		tblLoans.getColumnModel().getColumn(0).setMaxWidth(85);
 		tblLoans.getColumnModel().getColumn(1).setMaxWidth(85);
 		tblLoans.getColumnModel().getColumn(2).setMaxWidth(85);
-		tblLoans.getColumnModel().getColumn(5).setPreferredWidth(120);
-		tblLoans.getColumnModel().getColumn(5).setCellRenderer(new UITheme.StatusBadgeRenderer());
-		tblLoans.getColumnModel().getColumn(6).setPreferredWidth(130);
+		tblLoans.getColumnModel().getColumn(6).setPreferredWidth(110);
 		tblLoans.getColumnModel().getColumn(6).setCellRenderer(new UITheme.StatusBadgeRenderer());
+		tblLoans.getColumnModel().getColumn(7).setPreferredWidth(100);
+		tblLoans.getColumnModel().getColumn(8).setPreferredWidth(130);
+		tblLoans.getColumnModel().getColumn(8).setCellRenderer(new UITheme.StatusBadgeRenderer());
 
 		JPanel pnlTableCard = UITheme.createWhiteCardPanel(new BorderLayout(0, 10));
 		pnlTableCard.setBorder(new EmptyBorder(12, 14, 12, 14));
@@ -152,11 +154,16 @@ public final class CirculationPanel extends JPanel {
 		btnReturnBook.setPreferredSize(new Dimension(135, 36));
 		btnReturnBook.addActionListener(e -> returnBookAction());
 
+		btnRenewLoan = UITheme.createSecondaryButton("Gia hạn sách");
+		btnRenewLoan.setPreferredSize(new Dimension(120, 36));
+		btnRenewLoan.addActionListener(e -> renewLoanAction());
+
 		btnPayFine = UITheme.createSecondaryButton("Xác nhận thanh toán phạt");
 		btnPayFine.setPreferredSize(new Dimension(195, 36));
 		btnPayFine.addActionListener(e -> payFineAction());
 
 		pnlActions.add(btnPayFine);
+		pnlActions.add(btnRenewLoan);
 		pnlActions.add(btnReturnBook);
 		pnlActions.add(btnIssueLoan);
 		pnlTableCard.add(pnlActions, BorderLayout.SOUTH);
@@ -204,7 +211,7 @@ public final class CirculationPanel extends JPanel {
 				if (demoMode) {
 					result = mockData.getAllMockLoans();
 				} else {
-					result = DatabaseOperations.getAllLoans();
+					result = clerk.getAllLoans();
 				}
 				SwingUtilities.invokeLater(() -> {
 					currentLoans = result != null ? result : new ArrayList<>();
@@ -225,12 +232,12 @@ public final class CirculationPanel extends JPanel {
 		int active = 0;
 		int overdue = 0;
 		for (Loan l : currentLoans) {
-			if (l.getDateReturned() == null) {
+			// Đang cho mượn = chưa trả
+			if (!l.isReturned()) {
 				active++;
-				if (!l.isFinePaid()) {
-					overdue++;
-				}
-			} else if (!l.isFinePaid()) {
+			}
+			// Quá hạn / chưa đóng phạt = có tiền phạt phát sinh (trễ hạn) mà chưa thanh toán
+			if (l.isFineDue()) {
 				overdue++;
 			}
 		}
@@ -366,9 +373,21 @@ public final class CirculationPanel extends JPanel {
 			UITheme.showWarning(this, "Phiếu mượn #" + selectedLoan.getLoanId() + " đã thanh toán phạt rồi!");
 			return;
 		}
+		if (selectedLoan.calculateFine() <= 0) {
+			UITheme.showWarning(this, "Phiếu mượn #" + selectedLoan.getLoanId()
+					+ " không có tiền phạt (chưa trễ hạn)!");
+			return;
+		}
+		if (!selectedLoan.isReturned()) {
+			UITheme.showWarning(this, "Phiếu mượn #" + selectedLoan.getLoanId()
+					+ " chưa được trả. Hãy nhận trả sách trước khi thu tiền phạt!");
+			return;
+		}
 
 		int confirm = JOptionPane.showConfirmDialog(this,
-				"Xác nhận ghi nhận thanh toán phạt cho phiếu #" + selectedLoan.getLoanId() + "?",
+				"Xác nhận thu tiền phạt " + UITheme.formatMoney(selectedLoan.calculateFine())
+						+ " (trễ " + selectedLoan.getOverdueDays() + " ngày) cho phiếu #"
+						+ selectedLoan.getLoanId() + "?",
 				"Xác nhận thanh toán phạt", JOptionPane.YES_NO_OPTION, JOptionPane.QUESTION_MESSAGE);
 
 		if (confirm != JOptionPane.YES_OPTION) {
@@ -401,6 +420,81 @@ public final class CirculationPanel extends JPanel {
 		}).start();
 	}
 
+	private void renewLoanAction() {
+		int selectedRow = tblLoans.getSelectedRow();
+		List<Loan> filtered = getFilteredLoans();
+		if (selectedRow < 0 || selectedRow >= filtered.size()) {
+			UITheme.showWarning(this, "Vui lòng chọn một phiếu mượn trong bảng để gia hạn!");
+			return;
+		}
+
+		Loan selectedLoan = filtered.get(selectedRow);
+		if (selectedLoan.isReturned()) {
+			UITheme.showWarning(this, "Phiếu mượn #" + selectedLoan.getLoanId() + " đã được trả, không thể gia hạn!");
+			return;
+		}
+		if (selectedLoan.isOverdue()) {
+			UITheme.showWarning(this, "Phiếu mượn #" + selectedLoan.getLoanId()
+					+ " đã quá hạn. Hãy nhận trả sách và thu tiền phạt thay vì gia hạn!");
+			return;
+		}
+
+		SimpleDateFormat sdf = new SimpleDateFormat("dd/MM/yyyy");
+		String currentDue = selectedLoan.getDueDate() != null ? sdf.format(selectedLoan.getDueDate()) : "-";
+		JTextField txtDays = UITheme.createStyledTextField("7", "Số ngày gia hạn (1-30)");
+		Object[] fields = {
+				"Phiếu mượn #" + selectedLoan.getLoanId() + " - hạn trả hiện tại: " + currentDue,
+				"Gia hạn thêm (ngày):", txtDays
+		};
+
+		int result = JOptionPane.showConfirmDialog(this, fields,
+				"Gia hạn sách", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+		if (result != JOptionPane.OK_OPTION) {
+			return;
+		}
+
+		int days;
+		try {
+			days = Integer.parseInt(txtDays.getText().trim());
+		} catch (NumberFormatException ex) {
+			UITheme.showWarning(this, "Số ngày gia hạn phải là số nguyên hợp lệ!");
+			return;
+		}
+		if (days < 1 || days > 30) {
+			UITheme.showWarning(this, "Số ngày gia hạn phải từ 1 đến 30!");
+			return;
+		}
+
+		final int extraDays = days;
+		btnRenewLoan.setEnabled(false);
+		listener.onStatusUpdate("Đang gia hạn phiếu mượn...", UITheme.PRIMARY_COLOR);
+
+		new Thread(() -> {
+			try {
+				if (demoMode) {
+					mockData.renewMockLoan(selectedLoan.getLoanId(), extraDays);
+				} else {
+					clerk.renewLoan(selectedLoan, extraDays);
+				}
+
+				SwingUtilities.invokeLater(() -> {
+					btnRenewLoan.setEnabled(true);
+					listener.onStatusUpdate("Gia hạn phiếu mượn thành công!", UITheme.SUCCESS_COLOR);
+					JOptionPane.showMessageDialog(this,
+							"Đã gia hạn phiếu mượn #" + selectedLoan.getLoanId() + " thêm " + extraDays + " ngày.",
+							"Thành công", JOptionPane.INFORMATION_MESSAGE);
+					listener.onTransactionCompleted();
+				});
+			} catch (SQLException ex) {
+				SwingUtilities.invokeLater(() -> {
+					btnRenewLoan.setEnabled(true);
+					listener.onStatusUpdate("Lỗi gia hạn: " + ex.getMessage(), UITheme.DANGER_COLOR);
+					UITheme.showError(this, "Không thể gia hạn phiếu mượn:\n" + ex.getMessage());
+				});
+			}
+		}).start();
+	}
+
 	// =========================================================================
 	// RENDER BẢNG
 	// =========================================================================
@@ -414,7 +508,7 @@ public final class CirculationPanel extends JPanel {
 			boolean returned = l.getDateReturned() != null;
 			if (filterIdx == 1 && returned) continue;
 			if (filterIdx == 2 && !returned) continue;
-			if (filterIdx == 3 && l.isFinePaid()) continue;
+			if (filterIdx == 3 && !l.isFineDue()) continue;
 
 			if (!keyword.isEmpty()) {
 				boolean matchesSearch = String.valueOf(l.getLoanId()).contains(keyword)
@@ -433,19 +527,25 @@ public final class CirculationPanel extends JPanel {
 		List<Loan> filtered = getFilteredLoans();
 
 		for (Loan l : filtered) {
-			boolean returned = l.getDateReturned() != null;
+			boolean returned = l.isReturned();
 			String issuedStr = l.getIssuedDate() != null ? sdf.format(l.getIssuedDate()) : "-";
+			String dueStr = l.getDueDate() != null ? sdf.format(l.getDueDate()) : "-";
 			String returnedStr = returned ? sdf.format(l.getDateReturned()) : "Chưa trả";
-			String statusStr = returned ? "Đã trả" : "Đang mượn";
-			String fineStr = l.isFinePaid() ? "Đã thanh toán" : "Chưa thanh toán";
+			// Trạng thái: đã trả / quá hạn (chưa trả mà trễ hạn) / đang mượn
+			String statusStr = returned ? "Đã trả" : (l.isOverdue() ? "Quá hạn" : "Đang mượn");
+			double fine = l.calculateFine();
+			String fineAmountStr = fine > 0 ? UITheme.formatMoney(fine) : "-";
+			String fineStr = fine <= 0 ? "Không phạt" : (l.isFinePaid() ? "Đã thanh toán" : "Chưa thanh toán");
 
 			modelLoans.addRow(new Object[] {
 					l.getLoanId(),
 					l.getBookId(),
 					l.getBorrowerId(),
 					issuedStr,
+					dueStr,
 					returnedStr,
 					statusStr,
+					fineAmountStr,
 					fineStr
 			});
 		}

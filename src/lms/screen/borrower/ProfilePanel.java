@@ -16,7 +16,6 @@ import javax.swing.JTextField;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
-import lms.database.DatabaseOperations;
 import lms.person.Borrower;
 import lms.screen.util.UITheme;
 
@@ -153,7 +152,7 @@ public final class ProfilePanel extends JPanel {
 		new Thread(() -> {
 			try {
 				if (!demoMode) {
-					DatabaseOperations.updatePerson(borrower.getId(), newUsername, newAddress, newPhone);
+					borrower.updateContactInfo(newUsername, newAddress, newPhone);
 				}
 				SwingUtilities.invokeLater(() -> {
 					borrower.setUserName(newUsername);

@@ -132,7 +132,7 @@ public final class ClerkScreen extends JFrame implements ClerkViewListener {
 		pnlCirculation = new CirculationPanel(clerk, demoMode, mockData, this);
 		pnlBorrowers = new ManageBorrowersPanel(clerk, demoMode, mockData, this);
 		pnlHolds = new ManageHoldsPanel(clerk, demoMode, mockData, this);
-		pnlCatalog = new ClerkCatalogPanel(demoMode, mockData, this);
+		pnlCatalog = new ClerkCatalogPanel(clerk, demoMode, mockData, this);
 		pnlProfile = new ClerkProfilePanel(clerk, demoMode, this);
 
 		pnlCards.add(pnlCirculation, CARD_CIRCULATION);

@@ -13,7 +13,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 import javax.swing.JButton;
-import javax.swing.JCheckBox;
 import javax.swing.JComboBox;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
@@ -27,7 +26,6 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import lms.database.DatabaseOperations;
 import lms.object.Book;
 import lms.person.Librarian;
 import lms.screen.util.UITheme;
@@ -231,12 +229,12 @@ public final class ManageBooksPanel extends JPanel {
 					allForStats = mockData.getAllMockBooks();
 				} else {
 					result = switch (mode) {
-						case "TITLE" -> DatabaseOperations.getBooksByTitle(keyword);
-						case "AUTHOR" -> DatabaseOperations.getBooksByAuthor(keyword);
-						case "SUBJECT" -> DatabaseOperations.getBooksBySubject(keyword);
-						default -> DatabaseOperations.getAllBooks();
+						case "TITLE" -> librarian.searchByTitle(keyword);
+						case "AUTHOR" -> librarian.searchByAuthor(keyword);
+						case "SUBJECT" -> librarian.searchBySubject(keyword);
+						default -> librarian.getAllBooks();
 					};
-					allForStats = "ALL".equals(mode) ? result : DatabaseOperations.getAllBooks();
+					allForStats = "ALL".equals(mode) ? result : librarian.getAllBooks();
 				}
 
 				final List<Book> loadedBooks = result != null ? result : new ArrayList<>();
@@ -365,15 +363,16 @@ public final class ManageBooksPanel extends JPanel {
 		JTextField txtTitle = UITheme.createStyledTextField(selected.getTitle(), "Nhập tên sách...");
 		JTextField txtAuthor = UITheme.createStyledTextField(selected.getAuthor(), "Nhập tác giả...");
 		JTextField txtSubject = UITheme.createStyledTextField(selected.getSubject(), "Nhập chủ đề...");
-		JCheckBox chkIssued = new JCheckBox("Đang được mượn", selected.isIssued());
-		chkIssued.setFont(UITheme.FONT_REGULAR);
+		// Trạng thái mượn chỉ đọc: do nghiệp vụ lập phiếu mượn / nhận trả sách cập nhật,
+		// không cho sửa tay để tránh lệch với bảng phiếu mượn
+		JLabel lblStatus = UITheme.createFormLabel(selected.isIssued() ? "Đang được mượn" : "Có sẵn");
 
 		Object[] fields = {
 				lblBookId,
 				"Tên sách:", txtTitle,
 				"Tác giả:", txtAuthor,
 				"Chủ đề:", txtSubject,
-				"Trạng thái:", chkIssued
+				"Trạng thái (chỉ đọc):", lblStatus
 		};
 
 		int result = JOptionPane.showConfirmDialog(this, fields,
@@ -386,7 +385,7 @@ public final class ManageBooksPanel extends JPanel {
 		String newTitle = txtTitle.getText().trim();
 		String newAuthor = txtAuthor.getText().trim();
 		String newSubject = txtSubject.getText().trim();
-		boolean newIssued = chkIssued.isSelected();
+		boolean newIssued = selected.isIssued(); // giữ nguyên trạng thái mượn hiện tại
 
 		if (newTitle.isEmpty() || newAuthor.isEmpty() || newSubject.isEmpty()) {
 			UITheme.showWarning(this, "Tên sách, tác giả và chủ đề không được để trống!");

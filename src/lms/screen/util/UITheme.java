@@ -143,6 +143,13 @@ public final class UITheme {
 		return (value == null || value.isBlank()) ? fallback : value;
 	}
 
+	/**
+	 * Định dạng số tiền VND dạng 80.000 đ
+	 */
+	public static String formatMoney(double amount) {
+		return String.format("%,.0f đ", amount).replace(',', '.');
+	}
+
 	public static void showWarning(Component parent, String message) {
 		JOptionPane.showMessageDialog(parent, message, "Thông báo", JOptionPane.WARNING_MESSAGE);
 	}
@@ -174,7 +181,7 @@ public final class UITheme {
 					lbl.setForeground(SUCCESS_COLOR);
 				} else if (text.equals("Đang được mượn") || text.equals("Đang mượn")) {
 					lbl.setForeground(WARNING_COLOR);
-				} else if (text.equals("Chưa thanh toán")) {
+				} else if (text.equals("Chưa thanh toán") || text.equals("Quá hạn")) {
 					lbl.setForeground(DANGER_COLOR);
 				} else {
 					lbl.setForeground(TEXT_PRIMARY);

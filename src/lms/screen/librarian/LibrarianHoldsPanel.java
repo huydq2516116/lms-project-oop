@@ -21,7 +21,6 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import lms.database.DatabaseOperations;
 import lms.object.HoldRequest;
 import lms.person.Librarian;
 import lms.screen.util.UITheme;
@@ -117,7 +116,7 @@ public final class LibrarianHoldsPanel extends JPanel {
 			try {
 				List<HoldRequest> result = demoMode
 						? mockData.getAllMockHoldRequests()
-						: DatabaseOperations.getAllHoldRequests();
+						: librarian.getAllHoldRequests();
 				SwingUtilities.invokeLater(() -> {
 					currentHoldRequests = result != null ? result : new ArrayList<>();
 					renderHoldRequestsTable();
@@ -161,8 +160,8 @@ public final class LibrarianHoldsPanel extends JPanel {
 					mockData.addMockLoan(req.getBookId(), req.getBorrowerId());
 					mockData.removeMockHoldRequest(selectedRow);
 				} else {
-					DatabaseOperations.createLoan(req.getBookId(), req.getBorrowerId(), librarian.getId());
-					DatabaseOperations.deleteHoldRequest(req.getHoldRequestId());
+					// Lập phiếu mượn và xóa yêu cầu đặt giữ trong cùng một transaction
+					librarian.fulfillHold(req);
 				}
 
 				SwingUtilities.invokeLater(() -> {
@@ -206,7 +205,7 @@ public final class LibrarianHoldsPanel extends JPanel {
 				if (demoMode) {
 					mockData.removeMockHoldRequest(selectedRow);
 				} else {
-					DatabaseOperations.deleteHoldRequest(req.getHoldRequestId());
+					librarian.cancelHoldRequest(req.getHoldRequestId());
 				}
 
 				SwingUtilities.invokeLater(() -> {

@@ -21,7 +21,6 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import lms.database.DatabaseOperations;
 import lms.object.HoldRequest;
 import lms.person.Borrower;
 import lms.screen.util.UITheme;
@@ -102,7 +101,7 @@ public final class HoldsPanel extends JPanel {
 			try {
 				List<HoldRequest> result = demoMode
 						? mockData.createMockHoldRequests()
-						: DatabaseOperations.getHoldRequestsByBorrowerId(borrower.getId());
+						: borrower.getHoldRequests();
 				SwingUtilities.invokeLater(() -> {
 					currentHoldRequests = result != null ? result : new ArrayList<>();
 					renderHoldRequestsTable();
@@ -140,7 +139,7 @@ public final class HoldsPanel extends JPanel {
 				if (demoMode) {
 					mockData.removeMockHoldRequest(selectedRow);
 				} else {
-					DatabaseOperations.deleteHoldRequest(req.getHoldRequestId());
+					borrower.cancelHold(req.getHoldRequestId());
 				}
 
 				SwingUtilities.invokeLater(() -> {

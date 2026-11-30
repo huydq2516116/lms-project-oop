@@ -19,7 +19,6 @@ import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
-import lms.database.DatabaseOperations;
 import lms.person.Borrower;
 import lms.person.Librarian;
 import lms.screen.util.UITheme;
@@ -132,7 +131,7 @@ public final class LibrarianBorrowersPanel extends JPanel {
 			try {
 				List<Object[]> result = demoMode
 						? mockData.searchMockBorrowers(keyword)
-						: DatabaseOperations.searchBorrowers(keyword);
+						: librarian.searchBorrowers(keyword);
 				SwingUtilities.invokeLater(() -> {
 					modelBorrowers.setRowCount(0);
 					for (Object[] row : result) {

@@ -21,7 +21,6 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import lms.database.DatabaseOperations;
 import lms.object.HoldRequest;
 import lms.person.Clerk;
 import lms.screen.util.UITheme;
@@ -118,7 +117,7 @@ public final class ManageHoldsPanel extends JPanel {
 				if (demoMode) {
 					result = mockData.getAllMockHoldRequests();
 				} else {
-					result = DatabaseOperations.getAllHoldRequests();
+					result = clerk.getAllHoldRequests();
 				}
 				SwingUtilities.invokeLater(() -> {
 					currentHoldRequests = result != null ? result : new ArrayList<>();
@@ -164,8 +163,8 @@ public final class ManageHoldsPanel extends JPanel {
 					mockData.addMockLoan(req.getBookId(), req.getBorrowerId());
 					mockData.removeMockHoldRequest(selectedRow);
 				} else {
-					clerk.checkOut(req.getBorrowerId(), req.getBookId());
-					DatabaseOperations.deleteHoldRequest(req.getHoldRequestId());
+					// Lập phiếu mượn và xóa yêu cầu đặt giữ trong cùng một transaction
+					clerk.fulfillHold(req);
 				}
 
 				SwingUtilities.invokeLater(() -> {
@@ -209,7 +208,7 @@ public final class ManageHoldsPanel extends JPanel {
 				if (demoMode) {
 					mockData.removeMockHoldRequest(selectedRow);
 				} else {
-					DatabaseOperations.deleteHoldRequest(req.getHoldRequestId());
+					clerk.cancelHoldRequest(req.getHoldRequestId());
 				}
 
 				SwingUtilities.invokeLater(() -> {

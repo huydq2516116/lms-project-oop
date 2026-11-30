@@ -1,10 +1,6 @@
 package lms.person;
 
-import java.sql.Date;
-import java.sql.SQLException;
-
-import lms.database.DatabaseOperations;
-
+// Các nghiệp vụ mượn/trả/gia hạn/thu phạt dùng chung với Librarian nên nằm ở lớp cha Staff
 public class Clerk extends Staff {
 	private final int deskNo;
 	public Clerk(int id, int deskNo, String userName, String password, String name, String address, String phoneNo, double salary) {
@@ -12,38 +8,7 @@ public class Clerk extends Staff {
 		this.deskNo = deskNo;
 	}
 
-	
-
 	public int getDeskNo() {
 		return deskNo;
 	}
-	
-	// Check out an item for a borrower
-    public void checkOut(int borrowerId, int bookId)
-            throws SQLException {
-
-        DatabaseOperations.createLoan(bookId, borrowerId, this.employeeId);
-    }
-
-    // Renew an item's loan
-    public void renewLoan(int loanId, Date newDueDate)
-            throws SQLException {
-
-        if (newDueDate == null) {
-            throw new IllegalArgumentException(
-                "Due date cannot be null."
-            );
-        }
-
-        DatabaseOperations.updateLoanDueDate(
-            loanId, newDueDate
-        );
-    }
-
-    // Record that a fine has been paid
-    public void recordFinePayment(int loanId)
-            throws SQLException {
-
-        DatabaseOperations.updateFineStatus(loanId);
-    }
 }

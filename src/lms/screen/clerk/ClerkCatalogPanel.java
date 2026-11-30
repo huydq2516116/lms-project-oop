@@ -22,8 +22,8 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import lms.database.DatabaseOperations;
 import lms.object.Book;
+import lms.person.Clerk;
 import lms.screen.util.UITheme;
 
 /**
@@ -32,6 +32,7 @@ import lms.screen.util.UITheme;
 public final class ClerkCatalogPanel extends JPanel {
 	private static final long serialVersionUID = 1L;
 
+	private final transient Clerk clerk;
 	private final boolean demoMode;
 	private final transient ClerkMockData mockData;
 	private final transient ClerkViewListener listener;
@@ -43,8 +44,9 @@ public final class ClerkCatalogPanel extends JPanel {
 	private JTable tblBooks;
 	private DefaultTableModel modelBooks;
 
-	public ClerkCatalogPanel(boolean demoMode, ClerkMockData mockData,
+	public ClerkCatalogPanel(Clerk clerk, boolean demoMode, ClerkMockData mockData,
 			ClerkViewListener listener) {
+		this.clerk = clerk;
 		this.demoMode = demoMode;
 		this.mockData = mockData;
 		this.listener = listener;
@@ -141,10 +143,10 @@ public final class ClerkCatalogPanel extends JPanel {
 					result = mockData.filterMockBooks(mode, keyword);
 				} else {
 					result = switch (mode) {
-						case "TITLE" -> DatabaseOperations.getBooksByTitle(keyword);
-						case "AUTHOR" -> DatabaseOperations.getBooksByAuthor(keyword);
-						case "SUBJECT" -> DatabaseOperations.getBooksBySubject(keyword);
-						default -> DatabaseOperations.getAllBooks();
+						case "TITLE" -> clerk.searchByTitle(keyword);
+						case "AUTHOR" -> clerk.searchByAuthor(keyword);
+						case "SUBJECT" -> clerk.searchBySubject(keyword);
+						default -> clerk.getAllBooks();
 					};
 				}
 				SwingUtilities.invokeLater(() -> {

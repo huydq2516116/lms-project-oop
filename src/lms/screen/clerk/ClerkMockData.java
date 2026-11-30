@@ -114,6 +114,22 @@ public class ClerkMockData {
 	}
 
 	/**
+	 * Gia hạn phiếu mượn thêm một số ngày trong chế độ demo (cùng quy tắc tính hạn với Loan)
+	 */
+	public synchronized void renewMockLoan(int loanId, int extraDays) {
+		for (int i = 0; i < mockLoans.size(); i++) {
+			Loan old = mockLoans.get(i);
+			if (old.getLoanId() == loanId) {
+				Loan updated = new Loan(old.getLoanId(), old.getIssuedDate(), old.getDateReturned(),
+						old.isFinePaid(), old.getBookId(), old.getBorrowerId(),
+						old.getIssuerId(), old.getReceiverId(), old.calculateRenewedDueDate(extraDays));
+				mockLoans.set(i, updated);
+				return;
+			}
+		}
+	}
+
+	/**
 	 * Đánh dấu phiếu mượn đã thanh toán phạt trong chế độ demo
 	 */
 	public synchronized void payFineMockLoan(int loanId) {

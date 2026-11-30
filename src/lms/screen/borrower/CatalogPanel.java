@@ -25,7 +25,6 @@ import javax.swing.table.DefaultTableModel;
 
 import com.formdev.flatlaf.FlatClientProperties;
 
-import lms.database.DatabaseOperations;
 import lms.object.Book;
 import lms.person.Borrower;
 import lms.screen.util.UITheme;
@@ -220,7 +219,7 @@ public final class CatalogPanel extends JPanel {
 						case "TITLE" -> borrower.searchByTitle(keyword);
 						case "AUTHOR" -> borrower.searchByAuthor(keyword);
 						case "SUBJECT" -> borrower.searchBySubject(keyword);
-						default -> DatabaseOperations.getAllBooks();
+						default -> borrower.getAllBooks();
 					};
 				}
 				SwingUtilities.invokeLater(() -> {
@@ -272,6 +271,12 @@ public final class CatalogPanel extends JPanel {
 		}
 
 		Book selectedBook = currentBooks.get(selectedRow);
+		// Chỉ đặt giữ khi sách đang được người khác mượn (README); sách có sẵn thì mượn trực tiếp tại quầy
+		if (!selectedBook.isIssued()) {
+			UITheme.showWarning(this, "Sách \"" + selectedBook.getTitle()
+					+ "\" đang có sẵn. Bạn có thể mượn trực tiếp tại quầy, không cần đặt giữ!");
+			return;
+		}
 		int confirm = JOptionPane.showConfirmDialog(
 				this,
 				"Bạn có muốn gửi yêu cầu đặt giữ cuốn sách:\n\"" + selectedBook.getTitle() + "\" (ID: "
