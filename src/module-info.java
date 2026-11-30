@@ -15,6 +15,8 @@ module LMSProject {
 	exports lms.screen.admin;
 	exports lms.screen.borrower;
 	exports lms.screen.clerk;
+	exports lms.screen.common;
 	exports lms.screen.librarian;
+	exports lms.screen.staff;
 	exports lms.screen.util;
 }

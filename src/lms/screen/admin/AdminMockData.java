@@ -7,6 +7,7 @@ import java.util.List;
 import lms.object.Book;
 import lms.object.HoldRequest;
 import lms.object.Loan;
+import lms.screen.util.SampleData;
 
 /**
  * Cung cấp dữ liệu giả lập (Mock Data) phục vụ chế độ demoMode khi chạy thử AdministratorScreen độc lập.
@@ -57,12 +58,7 @@ public class AdminMockData {
 	}
 
 	private List<Book> createInitialBooks() {
-		List<Book> list = new ArrayList<>();
-		list.add(new Book(101, "Clean Code", "Robert C. Martin", "Software Engineering", false));
-		list.add(new Book(102, "Effective Java", "Joshua Bloch", "Java Programming", true));
-		list.add(new Book(103, "Design Patterns", "Erich Gamma", "Architecture", false));
-		list.add(new Book(104, "Head First Java", "Kathy Sierra", "Java Programming", false));
-		list.add(new Book(105, "Introduction to Algorithms", "Thomas H. Cormen", "Algorithms", true));
+		List<Book> list = SampleData.books();
 		list.add(new Book(106, "Refactoring", "Martin Fowler", "Software Engineering", true));
 		return list;
 	}
@@ -87,10 +83,7 @@ public class AdminMockData {
 	}
 
 	private List<Object[]> createInitialBorrowers() {
-		List<Object[]> list = new ArrayList<>();
-		list.add(new Object[] { 1, "Nguyễn Văn An", "nguyenan", "Hà Nội", "0912345678" });
-		list.add(new Object[] { 2, "Trần Thị Bình", "tranbth", "TP HCM", "0987654321" });
-		list.add(new Object[] { 3, "Lê Minh Cường", "leminhc", "Đà Nẵng", "0909123456" });
+		List<Object[]> list = SampleData.borrowers();
 		list.add(new Object[] { 4, "Hoàng Thị Dung", "hoangdung", "Hải Phòng", "0977889900" });
 		return list;
 	}
@@ -156,23 +149,7 @@ public class AdminMockData {
 	}
 
 	public synchronized List<Book> filterMockBooks(String mode, String keyword) {
-		if ("ALL".equals(mode) || keyword == null || keyword.isBlank()) {
-			return new ArrayList<>(mockBooks);
-		}
-		String kw = keyword.trim().toLowerCase();
-		List<Book> filtered = new ArrayList<>();
-		for (Book b : mockBooks) {
-			boolean match = switch (mode) {
-				case "TITLE" -> b.getTitle().toLowerCase().contains(kw);
-				case "AUTHOR" -> b.getAuthor().toLowerCase().contains(kw);
-				case "SUBJECT" -> b.getSubject().toLowerCase().contains(kw);
-				default -> false;
-			};
-			if (match) {
-				filtered.add(b);
-			}
-		}
-		return filtered;
+		return SampleData.filterBooks(mockBooks, mode, keyword);
 	}
 
 	public synchronized List<Loan> getAllMockLoans() {

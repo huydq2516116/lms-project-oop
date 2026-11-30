@@ -12,6 +12,7 @@ import java.awt.event.ActionEvent;
 import java.awt.event.KeyAdapter;
 import java.awt.event.KeyEvent;
 import java.sql.SQLException;
+import java.util.Set;
 
 import javax.swing.JButton;
 import javax.swing.JFrame;
@@ -20,7 +21,6 @@ import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
-import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 
 import com.formdev.flatlaf.FlatClientProperties;
@@ -35,6 +35,8 @@ import lms.person.Borrower;
 import lms.person.Clerk;
 import lms.person.Librarian;
 import lms.screen.admin.AdminInfo;
+import lms.screen.util.Async;
+import lms.screen.util.UITheme;
 
 /**
  * Màn hình đăng nhập hệ thống LMS (Library Management System).
@@ -42,6 +44,9 @@ import lms.screen.admin.AdminInfo;
  */
 public final class LoginScreen extends JFrame {
 	private static final long serialVersionUID = 3908597196893209836L;
+
+	/** Các vai trò có hồ sơ chi tiết cần tra cứu sau khi xác thực. */
+	private static final Set<String> KNOWN_ROLES = Set.of("borrower", "clerk", "librarian", "admin");
 
 	// Component định danh theo tiền tố chuẩn (txt, lbl, btn, pnl)
 	private JTextField txtUsername;
@@ -201,122 +206,130 @@ public final class LoginScreen extends JFrame {
 		return pnlAction;
 	}
 
+	/** Kết quả xác thực thành công: vai trò gốc và các bản ghi chi tiết đã tra cứu (có thể null). */
+	private record LoginResult(String role, PersonInfo person, ClerkInfo clerk, LibrarianInfo librarian) {
+	}
+
 	/**
-	 * Xử lý sự kiện đăng nhập và kiểm tra hợp lệ
+	 * Xử lý sự kiện đăng nhập: kiểm tra đầu vào, xác thực ở luồng nền rồi mở dashboard theo vai trò
 	 */
 	private void loginButtonPressed() {
 		String username = txtUsername.getText().trim();
 		String password = new String(txtPassword.getPassword());
 
-		// 1. Kiểm tra đầu vào rỗng (Validate input)
 		if (username.isEmpty() || password.isEmpty()) {
 			showError("Vui lòng nhập đầy đủ tên đăng nhập và mật khẩu!");
 			return;
 		}
 
-		// 2. Chuyển trạng thái giao diện khi đang xử lý
 		setLoadingState(true);
-
-		// 3. Thực hiện truy vấn kiểm tra thông tin đăng nhập trong luồng riêng để tránh đơ giao diện
-		new Thread(new Runnable() {
-			@Override
-			public void run() {
-				try {
-					PasswordRole realPasswordRole = DatabaseOperations.getPasswordByUserName(username);
-					boolean isAuthenticated = realPasswordRole != null && password.equals(realPasswordRole.password());
-					String roleLower = isAuthenticated && realPasswordRole.role() != null
-							? realPasswordRole.role().toLowerCase()
-							: "";
-					PersonInfo personInfo = (isAuthenticated
-							&& ("borrower".equals(roleLower) || "clerk".equals(roleLower)
-									|| "librarian".equals(roleLower) || "admin".equals(roleLower)))
-											? DatabaseOperations.getPersonInfo(username)
-											: null;
-					ClerkInfo clerkInfo = ("clerk".equals(roleLower) && personInfo != null)
-							? DatabaseOperations.getClerkInfo(personInfo.id())
-							: null;
-					LibrarianInfo librarianInfo = ("librarian".equals(roleLower) && personInfo != null)
-							? DatabaseOperations.getLibrarianInfo(personInfo.id())
-							: null;
-
-					SwingUtilities.invokeLater(() -> {
-						setLoadingState(false);
-
-						// Kiểm tra tài khoản không tồn tại (tránh NullPointerException)
-						if (realPasswordRole == null || !password.equals(realPasswordRole.password())) {
-							showError("Tên đăng nhập hoặc mật khẩu không chính xác!");
-							return;
-						}
-
-						// Đăng nhập thành công
-						lblResult.setForeground(new Color(40, 167, 69));
-						lblResult.setText("Đăng nhập thành công! Vai trò: " + realPasswordRole.role());
-
-						// Điều hướng theo vai trò (sẽ mở các Dashboard tương ứng)
-						switch (realPasswordRole.role().toLowerCase()) {
-							case "borrower" -> {
-								Borrower borrower = personInfo != null
-										? new Borrower(personInfo.id(), personInfo.userName(), password,
-												personInfo.name(), personInfo.address(), personInfo.phoneNo())
-										: new Borrower(0, username, password, username, "", "");
-								dispose();
-								new BorrowerScreen(borrower);
-							}
-							case "clerk" -> {
-								double salary = clerkInfo != null ? clerkInfo.salary() : 0.0;
-								int deskNo = clerkInfo != null ? clerkInfo.deskNo() : 1;
-								Clerk clerk = personInfo != null
-										? new Clerk(personInfo.id(), deskNo, personInfo.userName(), password,
-												personInfo.name(), personInfo.address(), personInfo.phoneNo(), salary)
-										: new Clerk(0, deskNo, username, password, username, "", "", salary);
-								dispose();
-								new ClerkScreen(clerk);
-							}
-							case "librarian" -> {
-								double salary = librarianInfo != null ? librarianInfo.salary() : 0.0;
-								int officeNo = librarianInfo != null ? librarianInfo.officeNo() : 1;
-								Librarian librarian = personInfo != null
-										? new Librarian(personInfo.id(), officeNo, personInfo.userName(), password,
-												personInfo.name(), personInfo.address(), personInfo.phoneNo(), salary)
-										: new Librarian(0, officeNo, username, password, username, "", "", salary);
-								dispose();
-								new LibrarianScreen(librarian);
-							}
-							case "admin" -> {
-								AdminInfo adminInfo = personInfo != null
-										? new AdminInfo(personInfo.id(), personInfo.userName(), personInfo.name(),
-												personInfo.address(), personInfo.phoneNo(), personInfo.role())
-										: new AdminInfo(0, username, username, "", "", "admin");
-								dispose();
-								new AdministratorScreen(adminInfo);
-							}
-							default -> {
-								showError("Vai trò không hợp lệ: " + realPasswordRole.role());
-							}
-						}
-					});
-
-				} catch (SQLException ex) {
-					SwingUtilities.invokeLater(() -> {
-						setLoadingState(false);
-						showError("Lỗi kết nối cơ sở dữ liệu: " + ex.getMessage());
-					});
-					System.getLogger(LoginScreen.class.getName()).log(System.Logger.Level.ERROR, "Lỗi đăng nhập", ex);
-				}
+		// Truy vấn ở luồng riêng để không làm đơ giao diện
+		Async.call(() -> authenticate(username, password), result -> {
+			setLoadingState(false);
+			if (result == null) {
+				showError("Tên đăng nhập hoặc mật khẩu không chính xác!");
+				return;
 			}
-		}).start();
+			lblResult.setForeground(new Color(40, 167, 69));
+			lblResult.setText("Đăng nhập thành công! Vai trò: " + result.role());
+			openDashboard(result, username, password);
+		}, ex -> {
+			setLoadingState(false);
+			showError("Lỗi kết nối cơ sở dữ liệu: " + ex.getMessage());
+			System.getLogger(LoginScreen.class.getName()).log(System.Logger.Level.ERROR, "Lỗi đăng nhập", ex);
+		});
+	}
+
+	/**
+	 * Xác thực tài khoản và tra cứu thông tin chi tiết theo vai trò (chạy ở luồng nền).
+	 *
+	 * @return thông tin đăng nhập, hoặc null nếu tài khoản không tồn tại / sai mật khẩu
+	 */
+	private LoginResult authenticate(String username, String password) throws SQLException {
+		PasswordRole stored = DatabaseOperations.getPasswordByUserName(username);
+		if (stored == null || !password.equals(stored.password())) {
+			return null;
+		}
+
+		String roleLower = stored.role() != null ? stored.role().toLowerCase() : "";
+		PersonInfo person = KNOWN_ROLES.contains(roleLower) ? DatabaseOperations.getPersonInfo(username) : null;
+		ClerkInfo clerk = ("clerk".equals(roleLower) && person != null)
+				? DatabaseOperations.getClerkInfo(person.id())
+				: null;
+		LibrarianInfo librarian = ("librarian".equals(roleLower) && person != null)
+				? DatabaseOperations.getLibrarianInfo(person.id())
+				: null;
+		return new LoginResult(stored.role(), person, clerk, librarian);
+	}
+
+	/**
+	 * Đóng màn hình đăng nhập và mở dashboard tương ứng với vai trò
+	 */
+	private void openDashboard(LoginResult result, String username, String password) {
+		String role = result.role() != null ? result.role().toLowerCase() : "";
+		switch (role) {
+			case "borrower" -> {
+				dispose();
+				new BorrowerScreen(createBorrower(result.person(), username, password));
+			}
+			case "clerk" -> {
+				dispose();
+				new ClerkScreen(createClerk(result, username, password));
+			}
+			case "librarian" -> {
+				dispose();
+				new LibrarianScreen(createLibrarian(result, username, password));
+			}
+			case "admin" -> {
+				dispose();
+				new AdministratorScreen(createAdmin(result.person(), username));
+			}
+			default -> showError("Vai trò không hợp lệ: " + result.role());
+		}
+	}
+
+	// Nếu không tra cứu được hồ sơ chi tiết thì dùng bản ghi tối thiểu (id = 0) để vẫn vào được màn hình
+
+	private static Borrower createBorrower(PersonInfo p, String username, String password) {
+		return p != null
+				? new Borrower(p.id(), p.userName(), password, p.name(), p.address(), p.phoneNo())
+				: new Borrower(0, username, password, username, "", "");
+	}
+
+	private static Clerk createClerk(LoginResult r, String username, String password) {
+		PersonInfo p = r.person();
+		double salary = r.clerk() != null ? r.clerk().salary() : 0.0;
+		int deskNo = r.clerk() != null ? r.clerk().deskNo() : 1;
+		return p != null
+				? new Clerk(p.id(), deskNo, p.userName(), password, p.name(), p.address(), p.phoneNo(), salary)
+				: new Clerk(0, deskNo, username, password, username, "", "", salary);
+	}
+
+	private static Librarian createLibrarian(LoginResult r, String username, String password) {
+		PersonInfo p = r.person();
+		double salary = r.librarian() != null ? r.librarian().salary() : 0.0;
+		int officeNo = r.librarian() != null ? r.librarian().officeNo() : 1;
+		return p != null
+				? new Librarian(p.id(), officeNo, p.userName(), password, p.name(), p.address(), p.phoneNo(), salary)
+				: new Librarian(0, officeNo, username, password, username, "", "", salary);
+	}
+
+	private static AdminInfo createAdmin(PersonInfo p, String username) {
+		return p != null
+				? new AdminInfo(p.id(), p.userName(), p.name(), p.address(), p.phoneNo(), p.role())
+				: new AdminInfo(0, username, username, "", "", "admin");
 	}
 
 	/**
 	 * Hiển thị thông báo lỗi màu đỏ
 	 */
 	private void showError(String message) {
-		lblResult.setForeground(new Color(220, 53, 69));
+		lblResult.setForeground(UITheme.DANGER_COLOR);
 		lblResult.setText(message);
 	}
 
 	/**
-	 * Kóha/mở nút và thông báo trạng thái đang tải
+	 * Khóa/mở nút và thông báo trạng thái đang tải
 	 */
 	private void setLoadingState(boolean isLoading) {
 		btnLogin.setEnabled(!isLoading);
@@ -324,7 +337,7 @@ public final class LoginScreen extends JFrame {
 		txtPassword.setEnabled(!isLoading);
 
 		if (isLoading) {
-			lblResult.setForeground(new Color(0, 122, 204));
+			lblResult.setForeground(UITheme.PRIMARY_COLOR);
 			lblResult.setText("Đang xác thực thông tin...");
 		}
 	}
