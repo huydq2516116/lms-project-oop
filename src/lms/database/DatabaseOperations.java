@@ -10,15 +10,22 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 
+import io.github.cdimascio.dotenv.Dotenv;
 import lms.object.Book;
 import lms.object.HoldRequest;
 import lms.object.Loan;
 
 public class DatabaseOperations {
-    private static final String URL = "jdbc:postgresql://ep-quiet-cell-a1hp77um-pooler.ap-southeast-1.aws.neon.tech/neondb?user=neondb_owner&password=npg_kcT1Cla4yorx&sslmode=require&channelBinding=require";
-    private static final String USER = "postgres";
-    private static final String PASSWORD = "27062007";
+    private static String URL, USER, PASSWORD;
+    public static void getConnection() throws SQLException {
+        Dotenv dotenv = Dotenv.configure()
+                .filename("neon.env") // Chỉ định đọc file neon.env thay vì .env mặc định
+                .load();
 
+        URL = dotenv.get("DB_URL");
+        USER = dotenv.get("DB_USER");
+        PASSWORD = dotenv.get("DB_PASSWORD");
+    }
     public static void createPerson(String username, String password, String name, String address,
             String phoneno, String role) throws SQLException {
 
