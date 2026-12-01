@@ -8,6 +8,7 @@ module LMSProject {
 	requires transitive java.desktop;
 	requires transitive java.sql;
 	requires com.formdev.flatlaf;
+    requires io.github.cdimascio.dotenv.java;
 
 	exports lms.object;
 	exports lms.person;
