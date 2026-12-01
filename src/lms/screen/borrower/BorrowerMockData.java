@@ -7,6 +7,7 @@ import java.util.List;
 import lms.object.Book;
 import lms.object.HoldRequest;
 import lms.object.Loan;
+import lms.screen.util.SampleData;
 
 /**
  * Cung cấp dữ liệu giả lập (Mock Data) phục vụ chế độ demoMode khi chạy thử độc lập.
@@ -24,33 +25,10 @@ public class BorrowerMockData {
 	}
 
 	/**
-	 * Lọc danh sách sách mẫu theo tiêu chí tìm kiếm
+	 * Trả về toàn bộ sách mẫu trong thư viện
 	 */
-	public List<Book> filterMockBooks(String mode, String keyword) {
-		List<Book> all = new ArrayList<>();
-		all.add(new Book(101, "Clean Code", "Robert C. Martin", "Software Engineering", false));
-		all.add(new Book(102, "Effective Java", "Joshua Bloch", "Java Programming", true));
-		all.add(new Book(103, "Design Patterns", "Erich Gamma", "Architecture", false));
-		all.add(new Book(104, "Head First Java", "Kathy Sierra", "Java Programming", false));
-		all.add(new Book(105, "Introduction to Algorithms", "Thomas H. Cormen", "Algorithms", true));
-
-		if ("ALL".equals(mode) || keyword == null || keyword.isEmpty()) {
-			return all;
-		}
-		String kw = keyword.toLowerCase();
-		List<Book> filtered = new ArrayList<>();
-		for (Book b : all) {
-			boolean match = switch (mode) {
-				case "TITLE" -> b.getTitle().toLowerCase().contains(kw);
-				case "AUTHOR" -> b.getAuthor().toLowerCase().contains(kw);
-				case "SUBJECT" -> b.getSubject().toLowerCase().contains(kw);
-				default -> false;
-			};
-			if (match) {
-				filtered.add(b);
-			}
-		}
-		return filtered;
+	public List<Book> getAllMockBooks() {
+		return SampleData.books();
 	}
 
 	/**

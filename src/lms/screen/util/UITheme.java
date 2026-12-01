@@ -1,20 +1,28 @@
 package lms.screen.util;
 
+import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.LayoutManager;
+import java.text.SimpleDateFormat;
+import java.util.Date;
 
 import javax.swing.JButton;
+import javax.swing.JComboBox;
+import javax.swing.JComponent;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.ListSelectionModel;
 import javax.swing.SwingConstants;
+import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
@@ -37,6 +45,9 @@ public final class UITheme {
 	public static final Color WARNING_COLOR = new Color(217, 119, 6);
 	public static final Color DANGER_COLOR = new Color(220, 53, 69);
 
+	// Style FlatLaf dùng chung cho thẻ trắng bo góc có viền nhẹ
+	public static final String STYLE_CARD = "arc: 12; border: 1,1,1,1,#E2E8F0";
+
 	// Font chữ chuẩn Segoe UI
 	public static final String FONT_FAMILY = "Segoe UI";
 	public static final Font FONT_REGULAR = new Font(FONT_FAMILY, Font.PLAIN, 13);
@@ -54,12 +65,42 @@ public final class UITheme {
 	}
 
 	/**
+	 * Tạo thẻ thống kê gồm tiêu đề nhỏ và con số lớn (lblValue) tô màu accent
+	 */
+	public static JPanel createStatCard(String title, JLabel lblValue, Color accent) {
+		JPanel pnlCard = createWhiteCardPanel(new BorderLayout(0, 4));
+		pnlCard.setBorder(new EmptyBorder(14, 16, 14, 16));
+
+		JLabel lblTitle = new JLabel(title);
+		lblTitle.setFont(FONT_REGULAR);
+		lblTitle.setForeground(TEXT_MUTED);
+
+		lblValue.setFont(FONT_STAT);
+		lblValue.setForeground(accent);
+
+		pnlCard.add(lblTitle, BorderLayout.NORTH);
+		pnlCard.add(lblValue, BorderLayout.CENTER);
+		return pnlCard;
+	}
+
+	/**
+	 * Thẻ thống kê có thêm dòng chú thích nhỏ (lblDetail) bên dưới con số
+	 */
+	public static JPanel createStatCard(String title, JLabel lblValue, JLabel lblDetail, Color accent) {
+		JPanel pnlCard = createStatCard(title, lblValue, accent);
+		lblDetail.setFont(FONT_SUB_SMALL);
+		lblDetail.setForeground(TEXT_MUTED);
+		pnlCard.add(lblDetail, BorderLayout.SOUTH);
+		return pnlCard;
+	}
+
+	/**
 	 * Tạo thẻ panel nền trắng bo góc có viền nhẹ chuẩn FlatLaf
 	 */
 	public static JPanel createWhiteCardPanel(LayoutManager layout) {
 		JPanel pnl = new JPanel(layout);
 		pnl.setBackground(CARD_BG);
-		pnl.putClientProperty(FlatClientProperties.STYLE, "arc: 12; border: 1,1,1,1,#E2E8F0");
+		pnl.putClientProperty(FlatClientProperties.STYLE, STYLE_CARD);
 		return pnl;
 	}
 
@@ -85,6 +126,84 @@ public final class UITheme {
 		btn.putClientProperty(FlatClientProperties.STYLE,
 				"arc: 8; background: #F1F5F9; foreground: #1E293B; borderWidth: 0; hoverBackground: #E2E8F0");
 		return btn;
+	}
+
+	/**
+	 * Tạo nút nhấn nguy hiểm (xóa / hủy) màu đỏ
+	 */
+	public static JButton createDangerButton(String text) {
+		JButton btn = new JButton(text);
+		btn.setFont(FONT_BOLD);
+		btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+		btn.putClientProperty(FlatClientProperties.STYLE,
+				String.format("arc: 8; background: #%06X; foreground: #FFFFFF; borderWidth: 0",
+						DANGER_COLOR.getRGB() & 0xFFFFFF));
+		return btn;
+	}
+
+	/**
+	 * Tạo ô chọn (JComboBox) bo góc có kích thước cố định
+	 */
+	public static JComboBox<String> createCombo(String[] items, int width, int height) {
+		JComboBox<String> cbo = new JComboBox<>(items);
+		cbo.setFont(FONT_REGULAR);
+		cbo.setPreferredSize(new Dimension(width, height));
+		cbo.putClientProperty(FlatClientProperties.STYLE, "arc: 8");
+		return cbo;
+	}
+
+	/**
+	 * Tạo thanh chứa các nút thao tác căn phải dưới bảng
+	 */
+	public static JPanel createActionBar(JComponent... buttons) {
+		return createActionBar(10, buttons);
+	}
+
+	/**
+	 * Như {@link #createActionBar(JComponent...)} nhưng chỉnh được khoảng cách ngang giữa các nút
+	 */
+	public static JPanel createActionBar(int hgap, JComponent... buttons) {
+		JPanel pnl = new JPanel(new FlowLayout(FlowLayout.RIGHT, hgap, 0));
+		pnl.setOpaque(false);
+		for (JComponent b : buttons) {
+			pnl.add(b);
+		}
+		return pnl;
+	}
+
+	/**
+	 * Tạo thẻ tìm kiếm: ô nhập chiếm phần giữa, các điều khiển (lọc, nút) căn phải
+	 */
+	public static JPanel createSearchCard(JTextField txtSearch, JComponent... controls) {
+		txtSearch.setPreferredSize(new Dimension(0, 36));
+
+		JPanel pnlControls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+		pnlControls.setOpaque(false);
+		for (JComponent c : controls) {
+			pnlControls.add(c);
+		}
+
+		JPanel pnlCard = createWhiteCardPanel(new BorderLayout(10, 0));
+		pnlCard.setBorder(new EmptyBorder(12, 14, 12, 14));
+		pnlCard.add(txtSearch, BorderLayout.CENTER);
+		pnlCard.add(pnlControls, BorderLayout.EAST);
+		return pnlCard;
+	}
+
+	/**
+	 * Tạo thẻ chứa bảng (có thanh cuộn); north và south có thể null
+	 */
+	public static JPanel createTableCard(JTable table, JComponent north, JComponent south) {
+		JPanel pnlCard = createWhiteCardPanel(new BorderLayout(0, 10));
+		pnlCard.setBorder(new EmptyBorder(12, 14, 12, 14));
+		if (north != null) {
+			pnlCard.add(north, BorderLayout.NORTH);
+		}
+		pnlCard.add(new JScrollPane(table), BorderLayout.CENTER);
+		if (south != null) {
+			pnlCard.add(south, BorderLayout.SOUTH);
+		}
+		return pnlCard;
 	}
 
 	/**
@@ -143,6 +262,47 @@ public final class UITheme {
 		return (value == null || value.isBlank()) ? fallback : value;
 	}
 
+	/**
+	 * Số điện thoại hợp lệ: chỉ gồm chữ số, dấu +, -, khoảng trắng; dài 8-15 ký tự
+	 */
+	public static boolean isValidPhone(String phone) {
+		return phone.matches("^[0-9+\\-\\s]{8,15}$");
+	}
+
+	/**
+	 * Định dạng số tiền VND dạng 80.000 đ
+	 */
+	public static String formatMoney(double amount) {
+		return String.format("%,.0f đ", amount).replace(',', '.');
+	}
+
+	/**
+	 * Định dạng ngày dd/MM/yyyy; null thì trả về "-"
+	 */
+	public static String formatDate(Date date) {
+		return date != null ? new SimpleDateFormat("dd/MM/yyyy").format(date) : "-";
+	}
+
+	public static void showInfo(Component parent, String message) {
+		JOptionPane.showMessageDialog(parent, message, "Thành công", JOptionPane.INFORMATION_MESSAGE);
+	}
+
+	/**
+	 * Hỏi xác nhận Có/Không; trả về true nếu người dùng chọn Có
+	 */
+	public static boolean confirm(Component parent, String message, String title, int messageType) {
+		return JOptionPane.showConfirmDialog(parent, message, title, JOptionPane.YES_NO_OPTION,
+				messageType) == JOptionPane.YES_OPTION;
+	}
+
+	/**
+	 * Hiển thị form nhập liệu trong hộp thoại OK/Hủy; trả về true nếu người dùng chọn OK
+	 */
+	public static boolean showForm(Component parent, String title, Object... fields) {
+		return JOptionPane.showConfirmDialog(parent, fields, title, JOptionPane.OK_CANCEL_OPTION,
+				JOptionPane.PLAIN_MESSAGE) == JOptionPane.OK_OPTION;
+	}
+
 	public static void showWarning(Component parent, String message) {
 		JOptionPane.showMessageDialog(parent, message, "Thông báo", JOptionPane.WARNING_MESSAGE);
 	}
@@ -174,7 +334,7 @@ public final class UITheme {
 					lbl.setForeground(SUCCESS_COLOR);
 				} else if (text.equals("Đang được mượn") || text.equals("Đang mượn")) {
 					lbl.setForeground(WARNING_COLOR);
-				} else if (text.equals("Chưa thanh toán")) {
+				} else if (text.equals("Chưa thanh toán") || text.equals("Quá hạn")) {
 					lbl.setForeground(DANGER_COLOR);
 				} else {
 					lbl.setForeground(TEXT_PRIMARY);

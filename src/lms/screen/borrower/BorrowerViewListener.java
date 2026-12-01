@@ -1,16 +1,11 @@
 package lms.screen.borrower;
 
-import java.awt.Color;
+import lms.screen.util.StatusListener;
 
 /**
  * Callback giao tiếp và đồng bộ dữ liệu giữa các panel con và màn hình chính BorrowerScreen.
  */
-public interface BorrowerViewListener {
-
-	/**
-	 * Cập nhật thông báo trên thanh trạng thái dưới cùng
-	 */
-	void onStatusUpdate(String message, Color color);
+public interface BorrowerViewListener extends StatusListener {
 
 	/**
 	 * Cập nhật số lượng sách đang mượn lên thẻ thống kê
@@ -31,9 +26,4 @@ public interface BorrowerViewListener {
 	 * Kích hoạt tải lại danh sách đặt giữ khi người dùng đặt giữ thành công ở CatalogPanel
 	 */
 	void onHoldPlaced();
-
-	/**
-	 * Cập nhật tên/username hiển thị ở Sidebar và StatusBar khi lưu hồ sơ thành công
-	 */
-	void onProfileUpdated();
 }
