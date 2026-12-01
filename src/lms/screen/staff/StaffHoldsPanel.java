@@ -69,7 +69,6 @@ public final class StaffHoldsPanel extends TablePanel<HoldRequest> {
 			return;
 		}
 
-		int index = getItems().indexOf(req);
 		ServiceCall.on(this, listener)
 				.disabling(btnFulfillHold).busy("Đang xử lý cho mượn theo đặt giữ...")
 				.success("Cho mượn theo đặt giữ thành công!")
@@ -79,8 +78,8 @@ public final class StaffHoldsPanel extends TablePanel<HoldRequest> {
 				.failure("Lỗi xử lý", "Không thể xử lý cho mượn")
 				.run(() -> {
 					if (demoMode) {
+						// addMockLoan tự xóa yêu cầu đặt giữ của độc giả đứng đầu hàng đợi
 						mockData.addMockLoan(req.getBookId(), req.getBorrowerId());
-						mockData.removeMockHoldRequest(index);
 					} else {
 						// Lập phiếu mượn và xóa yêu cầu đặt giữ trong cùng một transaction
 						staff.fulfillHold(req);

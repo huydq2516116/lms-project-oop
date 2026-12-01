@@ -1,5 +1,6 @@
 package lms.screen.staff;
 
+import java.sql.SQLException;
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
@@ -65,16 +66,34 @@ public class StaffMockData {
 		return new ArrayList<>(mockLoans);
 	}
 
-	public synchronized void addMockLoan(int bookId, int borrowerId) {
+	// Cùng quy tắc với Staff.checkOut: độc giả phải tồn tại, sách phải có sẵn và đúng lượt trong hàng đợi đặt giữ
+	public synchronized void addMockLoan(int bookId, int borrowerId) throws SQLException {
+		boolean borrowerExists = mockBorrowers.stream().anyMatch(row -> (int) row[0] == borrowerId);
+		if (!borrowerExists) {
+			throw new SQLException("Độc giả #" + borrowerId + " không tồn tại.");
+		}
+		Book target = mockBooks.stream().filter(b -> b.getBookId() == bookId).findFirst().orElse(null);
+		if (target == null) {
+			throw new SQLException("Sách #" + bookId + " không tồn tại.");
+		}
+		if (target.isIssued()) {
+			throw new SQLException("Sách #" + bookId + " đang được mượn.");
+		}
+		HoldRequest head = mockHoldRequests.stream().filter(h -> h.getBookId() == bookId)
+				.min((a, b) -> Integer.compare(a.getHoldRequestId(), b.getHoldRequestId())).orElse(null);
+		if (head != null && head.getBorrowerId() != borrowerId) {
+			throw new SQLException("Sách #" + bookId + " đang được giữ cho độc giả #" + head.getBorrowerId()
+					+ " (đặt giữ trước). Hãy xử lý yêu cầu đặt giữ đó trước.");
+		}
+
 		Date now = new Date();
-		Date dueDate = new Date(now.getTime() + 14 * 86_400_000L);
+		Date dueDate = new Date(now.getTime() + 30 * 86_400_000L); // cùng 30 ngày như DatabaseOperations
 		mockLoans.add(new Loan(nextLoanId++, now, null, false,
 				bookId, borrowerId, staffId, 0, dueDate));
-		for (Book b : mockBooks) {
-			if (b.getBookId() == bookId) {
-				b.setIssued(true);
-				break;
-			}
+		target.setIssued(true);
+		// Độc giả đứng đầu hàng đợi mượn trực tiếp thì yêu cầu đặt giữ của họ được xóa theo
+		if (head != null) {
+			mockHoldRequests.remove(head);
 		}
 	}
 
@@ -142,17 +161,29 @@ public class StaffMockData {
 		return new ArrayList<>(mockBorrowers);
 	}
 
-	public synchronized void addMockBorrower(String name, String username, String address, String phone) {
+	public synchronized void addMockBorrower(String name, String username, String address, String phone)
+			throws SQLException {
+		requireUsernameFree(username, -1);
 		mockBorrowers.add(new Object[] { nextBorrowerId++, name, username, address, phone });
 	}
 
-	public synchronized void updateMockBorrower(int id, String username, String address, String phone) {
+	public synchronized void updateMockBorrower(int id, String username, String address, String phone)
+			throws SQLException {
+		requireUsernameFree(username, id);
 		for (Object[] row : mockBorrowers) {
 			if ((int) row[0] == id) {
 				row[2] = username;
 				row[3] = address;
 				row[4] = phone;
 				return;
+			}
+		}
+	}
+
+	private void requireUsernameFree(String username, int selfId) throws SQLException {
+		for (Object[] row : mockBorrowers) {
+			if (username.equals(row[2]) && (int) row[0] != selfId) {
+				throw new SQLException("Tên đăng nhập \"" + username + "\" đã tồn tại, hãy chọn tên khác.");
 			}
 		}
 	}

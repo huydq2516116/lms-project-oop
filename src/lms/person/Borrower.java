@@ -59,7 +59,14 @@ public class Borrower extends Person {
     }
 
     // Cancel one of this borrower's hold requests
+    // Chỉ hủy được yêu cầu của chính mình (và yêu cầu đó phải còn tồn tại)
     public void cancelHold(int holdRequestId) throws SQLException {
+        boolean owned = DatabaseOperations.getHoldRequestsByBorrowerId(borrowerId).stream()
+                .anyMatch(hr -> hr.getHoldRequestId() == holdRequestId);
+        if (!owned) {
+            throw new SQLException("Yêu cầu đặt giữ #" + holdRequestId
+                    + " không tồn tại hoặc không thuộc về bạn.");
+        }
         DatabaseOperations.deleteHoldRequest(holdRequestId);
     }
 

@@ -241,6 +241,10 @@ public final class ManageStaffPanel extends TablePanel<StaffItem> {
 					if (demoMode) {
 						mockData.addMockStaff(username, name, address, phone, roleLower, finalSalary, finalLocationNo);
 					} else {
+						// CSDL không có ràng buộc UNIQUE nên kiểm tra trùng tên đăng nhập ở đây
+						if (DatabaseOperations.getPersonInfo(username) != null) {
+							throw new SQLException("Tên đăng nhập \"" + username + "\" đã tồn tại, hãy chọn tên khác.");
+						}
 						DatabaseOperations.createPerson(
 								username, password, name, address, phone, roleLower, finalSalary, finalLocationNo);
 						created.set(fetchStaffByUsername(username));
@@ -300,6 +304,10 @@ public final class ManageStaffPanel extends TablePanel<StaffItem> {
 					if (demoMode) {
 						mockData.updateMockStaffContact(selected.id(), newUsername, newAddress, newPhone);
 					} else {
+						PersonInfo sameName = DatabaseOperations.getPersonInfo(newUsername);
+						if (sameName != null && sameName.id() != selected.id()) {
+							throw new SQLException("Tên đăng nhập \"" + newUsername + "\" đã tồn tại, hãy chọn tên khác.");
+						}
 						DatabaseOperations.updatePerson(selected.id(), newUsername, newAddress, newPhone);
 					}
 				});
