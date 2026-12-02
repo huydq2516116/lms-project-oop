@@ -1,54 +1,54 @@
-# lms-project-oop
-## Use Cases:
-After determining the actors, the second step in use case analysis is to determine the tasks that each actor will need to do with the system. Each task is called a use case because it represents one particular way the system will be used.
 
-**In other words, only those use cases are listed that actors will need to do when they are using the system to solve the customer’s problem.** 
+## Hướng dẫn sử dụng
 
-### Borrower:
-* ❏ Search for items by title.
-* ❏ ... by author.
-* ❏ ... by subject.
-* ❏ Place a book on hold if it is on loan to somebody else.
-* ❏ Check  the  borrower’s  personal  information  and  list  of  books  currently
-borrowed.
+### Yêu cầu
 
-### Checkout Clerk:
-* ❏ All the Borrower use cases, plus
-* ❏ Check out an item for a borrower.
-* ❏ Check in an item that has been returned.
-* ❏ Renew an item.
-* ❏ Record that a fine has been paid.
-* ❏ Add a new borrower.
-* ❏ Update a borrower’s personal information (address, telephone number etc.).
+* Java JDK 21.
+* Maven.
+* Thư mục dự án được lưu trên máy với tên đầy đủ và không thiếu các thư mục `src` và `pom.xml`.
+* File cấu hình `neon.env` chứa thông tin kết nối cơ sở dữ liệu.
 
-### Librarian:
-* ❏ All of the Borrower and Checkout Clerk use cases, plus
-* ❏ Add a new item to the collection.
-* ❏ Delete an item from the collection.
-* ❏ Change the information the system has recorded about an item.
+### Tải và cấu hình dự án
 
-### Administrator:
-* ❏ Add Clerk.
-* ❏ Add Librarian.
-* ❏ View Issued Books History.
-* ❏ View All Books in Library.
+1. Tải mã nguồn từ GitHub bằng nút **Code > Download ZIP**, sau đó giải nén; hoặc chạy:
+   ```bash
+   git clone <đường-dẫn-repository-của-dự-án>
+   cd lms-project-oop
+   ```
+2. Đặt file `neon.env` ở thư mục gốc của dự án, tức là cùng cấp với `pom.xml`. File này không nằm trong phần hướng dẫn nguồn công khai: nếu khi tải dự án về máy bạn không có `neon.env`, hãy liên hệ người tạo dự án (chúng tôi) để được cung cấp file và hướng dẫn sử dụng hợp lệ.
+3. Không đổi tên hoặc di chuyển `neon.env`. Nội dung cấu hình của file cần có các khóa `DB_URL`, `DB_USER` và `DB_PASSWORD`.
 
-## lms plan
-### lms.database: 
-+ static DatabaseOperations: only class that contains all the CRUD method that connects to the database
+### Chạy chương trình
 
-### lms.object:
-+ Book: Manages its own inventory state. When a book is checked out, lost, or removed, it updates its status and synchronizes the change to the database.
-+ HoldRequest: Tracks active reservation queues. It can verify expiration windows, cancel itself, or transition into a loan when fulfilled.
-+ Loan: Handles circulation math. It computes late fines based on due dates, handles renewal requests, and coordinates closing out a transaction when a book is returned.
-+ Only use methods from DatabaseOperations
+**Cách 1: Dùng Eclipse**
 
-### lms.person:
-+ Borrower: Executes cardholder actions. A borrower can place hold requests on books, initiate checkouts, check their active loan list, and pay off accumulated fines.
-+ Staff (Librarian, Clerk): Executes operational privileges. Staff members can register new library users, add/remove books from the catalog, process returns, handle fine overrides.
+1. Mở Eclipse, chọn **File > Import > Existing Maven Projects**.
+2. Chọn thư mục gốc `lms-project-oop` rồi nhấn **Finish**.
+3. Chờ Maven tải các thư viện phụ thuộc.
+4. Mở `src/lms/LMS.java`, nhấn chuột phải và chọn **Run As > Java Application**.
 
-### lms.screen:
-+ LoginScreen: Authenticates user credentials, determines user roles, and routes the session to the correct dashboard.
-+ BorrowerScreen: Renders search results, active loans, and hold lists. It displays data retrieved from Borrower/Book objects and triggers instance methods when users click buttons (e.g., clicking "Hold" calls borrower.placeHold(...)).
-+ ClerkScreen / LibrarianScreen / AdministratorScreen: Render management dashboards. They gather form inputs from staff and pass them to Staff methods to handle inventory, user registration, and administrative workflows without touching database code directly.
-+ AdministratorScreen / LoginScreen just use methods from DatabaseOperations
+**Cách 2: Dùng Maven**
+
+1. Mở terminal tại thư mục gốc của dự án.
+2. Tải và biên dịch thư viện:
+   ```bash
+   mvn compile
+   ```
+3. Chạy ứng dụng bằng IDE (khuyến nghị Eclipse/VS Code) vì dự án là ứng dụng Java Swing có giao diện đồ họa.
+
+Khi ứng dụng khởi động, màn hình **Đăng nhập** sẽ xuất hiện. Nhập tên đăng nhập và mật khẩu do người quản trị hoặc nhân viên tạo cho tài khoản của bạn, sau đó nhấn **Đăng nhập**.
+
+### Sử dụng theo vai trò
+
+* **Người mượn (Borrower):** tìm sách theo tên, tác giả hoặc chủ đề; đặt giữ sách đang được mượn; xem thông tin cá nhân, sách đang mượn, yêu cầu giữ và lịch sử mượn.
+* **Nhân viên lưu hành (Clerk):** thực hiện các thao tác của người mượn, đồng thời cho mượn hoặc nhận lại sách, gia hạn phiếu mượn, ghi nhận phạt đã thanh toán, và thêm/cập nhật thông tin người mượn.
+* **Thủ thư (Librarian):** sử dụng các chức năng lưu hành và quản lý danh mục sách như thêm, sửa hoặc xóa sách.
+* **Quản trị viên (Administrator):** quản lý tài khoản Clerk và Librarian, xem lịch sử sách đã phát hành và xem danh mục sách.
+
+Hãy sử dụng các bảng, nút và menu trên giao diện tương ứng với vai trò của tài khoản. Sau khi hoàn tất, đóng cửa sổ ứng dụng hoặc đăng xuất để kết thúc phiên làm việc.
+
+### Khi gặp lỗi
+
+* Nếu thông báo không tải được file hoặc thông tin kết nối: kiểm tra `neon.env` có nằm cùng cấp với `pom.xml` và tên file không bị đổi.
+* Nếu Maven báo thiếu thư viện: chạy lại `mvn compile` hoặc tải phụ thuộc bằng Eclipse.
+* Nếu không đăng nhập được: kiểm tra tài khoản và vai trò trong cơ sở dữ liệu, hoặc liên hệ người tạo dự án để được hỗ trợ.
