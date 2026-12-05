@@ -3,7 +3,6 @@ package lms.screen;
 import java.util.List;
 
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
 import lms.person.Librarian;
 import lms.screen.librarian.LibrarianMockData;
@@ -96,16 +95,5 @@ public final class LibrarianScreen extends RoleFrame implements StaffViewListene
 		pnlBooks.loadBooksAsync("ALL", "");
 		pnlCirculation.loadLoansAsync();
 		pnlHolds.loadHoldRequestsAsync();
-	}
-
-	/**
-	 * Hàm main để chạy thử giao diện LibrarianScreen ở chế độ Demo Offline
-	 */
-	public static void main(String[] args) {
-		SwingUtilities.invokeLater(() -> {
-			Librarian demoLibrarian = new Librarian(
-					3, 101, "thuhapham", "123456", "Phạm Thu Hà", "25 Lý Thường Kiệt, Hà Nội", "0901234567", 12000000);
-			new LibrarianScreen(demoLibrarian, true);
-		});
 	}
 }

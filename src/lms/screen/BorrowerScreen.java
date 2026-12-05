@@ -3,7 +3,6 @@ package lms.screen;
 import java.util.List;
 
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
 import lms.person.Borrower;
 import lms.screen.borrower.BorrowedPanel;
@@ -109,16 +108,5 @@ public final class BorrowerScreen extends RoleFrame implements BorrowerViewListe
 	@Override
 	public void onHoldPlaced() {
 		pnlHolds.loadHoldRequestsAsync();
-	}
-
-	/**
-	 * Hàm main để chạy thử giao diện BorrowerScreen ở chế độ Demo Offline
-	 */
-	public static void main(String[] args) {
-		SwingUtilities.invokeLater(() -> {
-			Borrower demoBorrower = new Borrower(
-					1, "nguyenan", "123456", "Nguyễn Văn An", "1 Đại Cồ Việt, Hà Nội", "0912345678");
-			new BorrowerScreen(demoBorrower, true);
-		});
 	}
 }

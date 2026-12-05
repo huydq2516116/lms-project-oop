@@ -3,7 +3,6 @@ package lms.screen;
 import java.util.List;
 
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
 import lms.person.Clerk;
 import lms.screen.clerk.ClerkCirculationPanel;
@@ -102,16 +101,5 @@ public final class ClerkScreen extends RoleFrame implements StaffViewListener {
 		pnlCirculation.loadLoansAsync();
 		pnlHolds.loadHoldRequestsAsync();
 		pnlCatalog.loadBooksAsync("ALL", "");
-	}
-
-	/**
-	 * Hàm main để chạy thử giao diện ClerkScreen ở chế độ Demo Offline
-	 */
-	public static void main(String[] args) {
-		SwingUtilities.invokeLater(() -> {
-			Clerk demoClerk = new Clerk(
-					2, 1, "minhtt", "123456", "Trần Thị Minh", "15 Hai Bà Trưng, Hà Nội", "0987654321", 8500000);
-			new ClerkScreen(demoClerk, true);
-		});
 	}
 }

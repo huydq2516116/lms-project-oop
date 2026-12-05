@@ -10,11 +10,7 @@
 
 ### Tải và cấu hình dự án
 
-1. Tải mã nguồn từ GitHub bằng nút **Code > Download ZIP**, sau đó giải nén; hoặc chạy:
-   ```bash
-   git clone <đường-dẫn-repository-của-dự-án>
-   cd lms-project-oop
-   ```
+1. Tải mã nguồn từ GitHub bằng nút **Code > Download ZIP**, sau đó giải nén.
 2. Đặt file `neon.env` ở thư mục gốc của dự án, tức là cùng cấp với `pom.xml`. File này không nằm trong phần hướng dẫn nguồn công khai: nếu khi tải dự án về máy bạn không có `neon.env`, hãy liên hệ người tạo dự án (chúng tôi) để được cung cấp file và hướng dẫn sử dụng hợp lệ.
 3. Không đổi tên hoặc di chuyển `neon.env`. Nội dung cấu hình của file cần có các khóa `DB_URL`, `DB_USER` và `DB_PASSWORD`.
 

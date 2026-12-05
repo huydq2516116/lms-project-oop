@@ -3,7 +3,6 @@ package lms.screen;
 import java.util.List;
 
 import javax.swing.JPanel;
-import javax.swing.SwingUtilities;
 
 import lms.database.DatabaseOperations;
 import lms.screen.admin.AdminBooksPanel;
@@ -104,16 +103,5 @@ public final class AdministratorScreen extends RoleFrame implements ViewListener
 	@Override
 	public void onDataChanged() {
 		loadAllDataAsync();
-	}
-
-	/**
-	 * Hàm main để chạy thử giao diện AdministratorScreen ở chế độ Demo Offline
-	 */
-	public static void main(String[] args) {
-		SwingUtilities.invokeLater(() -> {
-			AdminInfo demoAdmin = new AdminInfo(
-					1, "admin01", "Nguyễn Quản Trị", "1 Đại Cồ Việt, Hà Nội", "0900112233", "admin");
-			new AdministratorScreen(demoAdmin, true);
-		});
 	}
 }
