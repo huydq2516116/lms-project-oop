@@ -23,7 +23,6 @@
 hs_err_pid*
 replay_pid*
 /target/
-neon.env
 
 # Eclipse IDE
 .classpath
